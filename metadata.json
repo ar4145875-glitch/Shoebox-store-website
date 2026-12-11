@@ -1,0 +1,6 @@
+{
+  "name": "SHOE BOX — Premium Footwear Store",
+  "description": "Shop curated men's, women's, kids', sports, casual, and formal footwear at SHOE BOX. Authentic quality, effortless shopping, and complete order tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

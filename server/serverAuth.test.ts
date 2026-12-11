@@ -1,0 +1,256 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { createServerApp } from '../server.ts';
+
+function signTestJwt(params: {
+  privateKey: crypto.KeyObject;
+  kid: string;
+  payload: Record<string, unknown>;
+}): string {
+  const header = Buffer.from(
+    JSON.stringify({ alg: 'RS256', kid: params.kid, typ: 'JWT' }),
+    'utf8'
+  ).toString('base64url');
+  const payload = Buffer.from(JSON.stringify(params.payload), 'utf8').toString('base64url');
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(`${header}.${payload}`);
+  signer.end();
+  const sig = signer.sign(params.privateKey).toString('base64url');
+  return `${header}.${payload}.${sig}`;
+}
+
+function extractCookieHeader(setCookieHeaders: string[]): string {
+  return setCookieHeaders
+    .map((line) => line.split(';')[0])
+    .filter(Boolean)
+    .join('; ');
+}
+
+test('HTTP security integration: 401 unauthenticated, 302 redirect, 403 customer forbidden, 404 admin unknown, 429 rate-limit, and logout revocation', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const app = await createServerApp({
+    skipVite: true,
+    certsProvider: async () => ({ 'test-kid': publicPem }),
+  });
+
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve, reject) => {
+    server.once('listening', () => resolve());
+    server.once('error', (err) => reject(err));
+  });
+  const port = (server.address() as AddressInfo).port;
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  const customerJwt = signTestJwt({
+    privateKey,
+    kid: 'test-kid',
+    payload: {
+      aud: 'yarling-gadget-mlkcn',
+      iss: 'https://securetoken.google.com/yarling-gadget-mlkcn',
+      sub: 'uid-cust-99',
+      email: 'shopper@example.com',
+      email_verified: true,
+      iat: nowSec - 30,
+      auth_time: nowSec - 30,
+      exp: nowSec + 3600,
+    },
+  });
+
+  const adminJwt = signTestJwt({
+    privateKey,
+    kid: 'test-kid',
+    payload: {
+      aud: 'yarling-gadget-mlkcn',
+      iss: 'https://securetoken.google.com/yarling-gadget-mlkcn',
+      sub: 'uid-admin-01',
+      email: 'mirbasit804@gmail.com',
+      email_verified: true,
+      iat: nowSec - 30,
+      auth_time: nowSec - 30,
+      exp: nowSec + 3600,
+    },
+  });
+
+  try {
+    // 1. Unauthenticated API calls -> 401
+    for (const [method, endpoint] of [
+      ['GET', '/api/admin/overview'],
+      ['GET', '/api/admin/security-logs'],
+      ['GET', '/api/admin/customers/audit-guard'],
+      ['POST', '/api/admin/products/validate'],
+      ['POST', '/api/admin/orders/validate-transition'],
+      ['POST', '/api/admin/inventory/validate-adjustment'],
+      ['POST', '/api/admin/payment-settings/validate'],
+      ['POST', '/api/payments/verify-receipt'],
+      ['POST', '/api/payments/refund'],
+      ['GET', '/api/admin/nonexistent'],
+    ] as const) {
+      const r = await fetch(`${baseUrl}${endpoint}`, { method });
+      assert.equal(r.status, 401, `Expected 401 for unauthenticated ${method} ${endpoint}`);
+    }
+
+    // 2. Unauthenticated direct /admin URL -> 302 redirect to /admin/login (HTML) or 401 (JSON)
+    const directHtml = await fetch(`${baseUrl}/admin`, {
+      headers: { Accept: 'text/html' },
+      redirect: 'manual',
+    });
+    assert.equal(directHtml.status, 302);
+    assert.ok((directHtml.headers.get('location') || '').startsWith('/admin/login'));
+
+    const directJson = await fetch(`${baseUrl}/admin`, {
+      headers: { Accept: 'application/json' },
+    });
+    assert.equal(directJson.status, 401);
+
+    // 3. Authenticated CUSTOMER -> 403 Forbidden on ALL admin APIs & /admin URL
+    for (const [method, endpoint] of [
+      ['GET', '/api/admin/overview'],
+      ['GET', '/api/admin/security-logs'],
+      ['GET', '/api/admin/customers/audit-guard'],
+      ['POST', '/api/admin/products/validate'],
+      ['POST', '/api/admin/orders/validate-transition'],
+      ['POST', '/api/admin/inventory/validate-adjustment'],
+      ['POST', '/api/admin/payment-settings/validate'],
+      ['POST', '/api/payments/verify-receipt'],
+      ['POST', '/api/payments/refund'],
+      ['GET', '/api/admin/nonexistent'],
+      ['GET', '/admin'],
+      ['GET', '/admin/orders'],
+    ] as const) {
+      const r = await fetch(`${baseUrl}${endpoint}`, {
+        method,
+        headers: { Authorization: `Bearer ${customerJwt}`, Accept: 'text/html' },
+      });
+      assert.equal(r.status, 403, `Expected 403 for customer ${method} ${endpoint}`);
+    }
+
+    // Customer session cookie on direct /admin browser navigation -> HTTP 403 Forbidden HTML
+    const custSessRes = await fetch(`${baseUrl}/api/auth/session`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${customerJwt}` },
+    });
+    assert.equal(custSessRes.status, 200);
+    const custCookies = extractCookieHeader(custSessRes.headers.getSetCookie());
+    const custDirectAdmin = await fetch(`${baseUrl}/admin`, {
+      headers: { Cookie: custCookies, Accept: 'text/html' },
+    });
+    assert.equal(custDirectAdmin.status, 403);
+    const html403 = await custDirectAdmin.text();
+    assert.ok(html403.includes('403 Forbidden'));
+
+    // 4. Public admin registration blocked -> 403
+    const regApi = await fetch(`${baseUrl}/api/admin/register`, { method: 'POST' });
+    assert.equal(regApi.status, 403);
+    const regPage = await fetch(`${baseUrl}/admin/register`);
+    assert.equal(regPage.status, 403);
+
+    // 5. Authorized Admin session creation & protected routes
+    const adminSessRes = await fetch(`${baseUrl}/api/admin/session`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${adminJwt}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ rememberMe: true }),
+    });
+    assert.equal(adminSessRes.status, 200);
+    const adminSessJson = (await adminSessRes.json()) as {
+      authorized: boolean;
+      role: string;
+      email: string;
+    };
+    assert.equal(adminSessJson.authorized, true);
+    assert.equal(adminSessJson.role, 'ADMIN');
+    const adminCookies = extractCookieHeader(adminSessRes.headers.getSetCookie());
+    assert.ok(adminCookies.includes('sb_admin_session='));
+
+    const overviewRes = await fetch(`${baseUrl}/api/admin/overview`, {
+      headers: { Cookie: adminCookies },
+    });
+    assert.equal(overviewRes.status, 200);
+    const overviewText = await overviewRes.text();
+    assert.equal(overviewText.includes('RAZORPAY_KEY_SECRET'), false);
+
+    // Authorized admin hitting nonexistent admin API endpoint -> 404 Not Found
+    const notFoundRes = await fetch(`${baseUrl}/api/admin/does-not-exist`, {
+      headers: { Cookie: adminCookies },
+    });
+    assert.equal(notFoundRes.status, 404);
+
+    // Security audit log contains unauthorized attempts and no credentials
+    const logsRes = await fetch(`${baseUrl}/api/admin/security-logs`, {
+      headers: { Cookie: adminCookies },
+    });
+    assert.equal(logsRes.status, 200);
+    const logsData = (await logsRes.json()) as {
+      logs: Array<{ eventType: string; statusCode: number; actorEmail?: string }>;
+    };
+    assert.ok(logsData.logs.some((l) => l.statusCode === 403 && l.actorEmail === 'shopper@example.com'));
+    assert.ok(logsData.logs.some((l) => l.statusCode === 401));
+
+    // CSRF protection blocks cookie mutation without same-origin / X-Requested-With
+    const csrfBlocked = await fetch(`${baseUrl}/api/admin/products/validate`, {
+      method: 'POST',
+      headers: {
+        Cookie: adminCookies,
+        Origin: 'https://evil-attacker.example',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: 'Test', sku: 'S1', sellingPrice: 100, mrp: 200 }),
+    });
+    assert.equal(csrfBlocked.status, 403);
+
+    // Proper same-origin/AJAX request succeeds
+    const validateOk = await fetch(`${baseUrl}/api/admin/products/validate`, {
+      method: 'POST',
+      headers: {
+        Cookie: adminCookies,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: 'SHOE BOX Runner', sku: 'SB-1', sellingPrice: 1200, mrp: 1500 }),
+    });
+    assert.equal(validateOk.status, 200);
+
+    // 6. Logout revokes session so replaying old cookie fails with 401
+    const logoutRes = await fetch(`${baseUrl}/api/admin/logout`, {
+      method: 'POST',
+      headers: { Cookie: adminCookies },
+    });
+    assert.equal(logoutRes.status, 200);
+
+    const replayAfterLogout = await fetch(`${baseUrl}/api/admin/overview`, {
+      headers: { Cookie: adminCookies },
+    });
+    assert.equal(replayAfterLogout.status, 401);
+
+    // 7. Login attempt rate limiting -> 429 Too Many Requests
+    for (let i = 0; i < 4; i++) {
+      const att = await fetch(`${baseUrl}/api/admin/auth/record-attempt`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'bruteforce@example.com', reason: 'Wrong password' }),
+      });
+      assert.equal(att.status, 200);
+    }
+    const fifth = await fetch(`${baseUrl}/api/admin/auth/record-attempt`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'bruteforce@example.com', reason: 'Wrong password' }),
+    });
+    assert.equal(fifth.status, 429);
+    const precheckBlocked = await fetch(`${baseUrl}/api/admin/auth/precheck`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'bruteforce@example.com' }),
+    });
+    assert.equal(precheckBlocked.status, 429);
+    assert.ok(Number(precheckBlocked.headers.get('retry-after') || '0') > 0);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
