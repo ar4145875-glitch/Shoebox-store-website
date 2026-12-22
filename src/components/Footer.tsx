@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { Mail, Phone, MessageCircle, MapPin, Instagram, Facebook, Truck, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { subscribeNewsletter } from '../services/storeService';
@@ -230,6 +231,27 @@ export function Footer() {
             </Link>
           </div>
         </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="mt-6 pt-5 border-t border-sky-200/12 flex flex-col items-center justify-center text-center gap-1"
+        >
+          <p className="font-display text-xs sm:text-[13px] tracking-[0.06em] text-sky-200/80">
+            Presented by{' '}
+            <span className="font-bold bg-gradient-to-r from-white via-[#BAE6FD] to-[#7DD3FC] bg-clip-text text-transparent">
+              Adnan
+            </span>
+          </p>
+          <a
+            href="tel:8082888354"
+            className="text-[11px] sm:text-xs text-sky-100/65 hover:text-[#7DD3FC] tracking-wide tabular-nums transition-colors"
+          >
+            Contact: 8082888354
+          </a>
+        </motion.div>
       </div>
     </footer>
   );
