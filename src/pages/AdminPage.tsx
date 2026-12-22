@@ -251,9 +251,9 @@ export function AdminPage() {
 
   if (!authReady || (user && serverSessionStatus === 'checking')) {
     return (
-      <main className="min-h-screen bg-[#F7F7F7] flex items-center justify-center px-4">
+      <main className="min-h-screen bg-[#F4F8FF] flex items-center justify-center px-4">
         <div className="flex items-center gap-2.5 text-sm text-zinc-600">
-          <Loader2 className="w-4 h-4 animate-spin text-[#B5122A]" />
+          <Loader2 className="w-4 h-4 animate-spin text-[#1D4ED8]" />
           <span>Verifying server administrator authorization...</span>
         </div>
       </main>
@@ -305,7 +305,7 @@ export function AdminPage() {
     sidebarItems.find((item) => item.id === activeTab)?.label || 'Overview';
 
   return (
-    <div className="min-h-screen bg-[#F7F7F7] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F4F8FF] flex flex-col lg:flex-row">
       {/* Mobile Drawer Backdrop */}
       {sidebarOpen && (
         <div
@@ -317,11 +317,11 @@ export function AdminPage() {
       {/* Dedicated Sidebar (12 items: 11 sections + Logout) */}
       <aside
         aria-label="Admin sidebar navigation"
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white border-r border-[#E8E8E8] flex flex-col shrink-0 transition-transform duration-200 no-print ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white border-r border-[#DCE7F5] flex flex-col shrink-0 transition-transform duration-200 no-print ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="px-5 py-4 border-b border-[#E8E8E8] flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-[#DCE7F5] flex items-center justify-between">
           <Link to="/" className="focus:outline-none">
             <BrandLogo logoUrl={settings.logoUrl} storeName={settings.storeName} size="sm" />
           </Link>
@@ -329,7 +329,7 @@ export function AdminPage() {
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close admin sidebar"
-            className="lg:hidden p-1.5 text-zinc-500 hover:text-[#151515]"
+            className="lg:hidden p-1.5 text-zinc-500 hover:text-[#0B1530]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -346,8 +346,8 @@ export function AdminPage() {
                 onClick={() => selectTab(item.id)}
                 className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold rounded-xl transition-colors text-left ${
                   active
-                    ? 'bg-[#B5122A] text-white shadow-xs'
-                    : 'text-[#151515] hover:bg-[#F7F7F7]'
+                    ? 'bg-[#1D4ED8] text-white shadow-xs'
+                    : 'text-[#0B1530] hover:bg-[#F4F8FF]'
                 }`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-zinc-500'}`} />
@@ -356,11 +356,11 @@ export function AdminPage() {
             );
           })}
 
-          <div className="pt-3 mt-3 border-t border-[#E8E8E8]">
+          <div className="pt-3 mt-3 border-t border-[#DCE7F5]">
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold rounded-xl text-[#B5122A] hover:bg-red-50 transition-colors text-left"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 text-xs font-semibold rounded-xl text-[#1D4ED8] hover:bg-red-50 transition-colors text-left"
             >
               <LogOut className="w-4 h-4 shrink-0" />
               <span>Logout</span>
@@ -368,11 +368,11 @@ export function AdminPage() {
           </div>
         </nav>
 
-        <div className="p-4 border-t border-[#E8E8E8] text-[11px] text-zinc-500 space-y-2">
-          <p className="truncate font-medium text-[#151515]">{user.email}</p>
+        <div className="p-4 border-t border-[#DCE7F5] text-[11px] text-zinc-500 space-y-2">
+          <p className="truncate font-medium text-[#0B1530]">{user.email}</p>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B5122A] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:underline"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>View Live Storefront</span>
@@ -382,21 +382,21 @@ export function AdminPage() {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E8E8E8] px-4 sm:px-8 h-16 flex items-center justify-between gap-4 no-print">
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#DCE7F5] px-4 sm:px-8 h-16 flex items-center justify-between gap-4 no-print">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open admin sidebar"
-              className="lg:hidden p-2 -ml-2 text-[#151515] hover:bg-[#F7F7F7] rounded-lg"
+              className="lg:hidden p-2 -ml-2 text-[#0B1530] hover:bg-[#F4F8FF] rounded-lg"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#B5122A]">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#1D4ED8]">
                 SHOE BOX Administration
               </p>
-              <h1 className="font-display text-lg sm:text-xl font-bold text-[#151515]">
+              <h1 className="font-display text-lg sm:text-xl font-bold text-[#0B1530]">
                 {currentTabTitle}
               </h1>
             </div>
@@ -418,7 +418,7 @@ export function AdminPage() {
             </button>
             <Link
               to="/"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E8E8E8] hover:bg-[#F7F7F7] text-xs font-semibold text-[#151515] rounded-lg transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#DCE7F5] hover:bg-[#F4F8FF] text-xs font-semibold text-[#0B1530] rounded-lg transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>Storefront</span>
@@ -426,7 +426,7 @@ export function AdminPage() {
             <button
               type="button"
               onClick={() => selectTab('add-product')}
-              className="px-3.5 py-1.5 bg-[#B5122A] hover:bg-[#790F24] text-white text-xs font-semibold rounded-lg transition-colors"
+              className="px-3.5 py-1.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-semibold rounded-lg transition-colors"
             >
               + Add Shoe
             </button>
@@ -448,10 +448,10 @@ export function AdminPage() {
                 ].map((kpi) => (
                   <div
                     key={kpi.label}
-                    className="border border-[#E8E8E8] rounded-xl p-4 bg-white"
+                    className="border border-[#DCE7F5] rounded-xl p-4 bg-white"
                   >
                     <p className="text-xs text-zinc-500">{kpi.label}</p>
-                    <p className="font-display text-xl font-bold tabular-nums text-[#151515] mt-1">
+                    <p className="font-display text-xl font-bold tabular-nums text-[#0B1530] mt-1">
                       {kpi.val}
                     </p>
                   </div>
@@ -459,15 +459,15 @@ export function AdminPage() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-4">
+                <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-display text-base font-bold text-[#151515]">
+                    <h2 className="font-display text-base font-bold text-[#0B1530]">
                       Recent Orders
                     </h2>
                     <button
                       type="button"
                       onClick={() => selectTab('orders')}
-                      className="text-xs font-semibold text-[#B5122A] hover:underline"
+                      className="text-xs font-semibold text-[#1D4ED8] hover:underline"
                     >
                       Manage all
                     </button>
@@ -475,11 +475,11 @@ export function AdminPage() {
                   {orders.length === 0 ? (
                     <p className="text-xs text-zinc-500">No customer orders placed yet.</p>
                   ) : (
-                    <div className="divide-y divide-[#E8E8E8] text-xs">
+                    <div className="divide-y divide-[#DCE7F5] text-xs">
                       {orders.slice(0, 5).map((o) => (
                         <div key={o.id} className="py-2.5 flex items-center justify-between">
                           <div>
-                            <p className="font-mono font-semibold text-[#151515]">
+                            <p className="font-mono font-semibold text-[#0B1530]">
                               {o.orderNumber}
                             </p>
                             <p className="text-zinc-500">
@@ -495,15 +495,15 @@ export function AdminPage() {
                   )}
                 </div>
 
-                <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-4">
+                <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-display text-base font-bold text-[#151515]">
+                    <h2 className="font-display text-base font-bold text-[#0B1530]">
                       Low-Stock Alerts
                     </h2>
                     <button
                       type="button"
                       onClick={() => selectTab('inventory')}
-                      className="text-xs font-semibold text-[#B5122A] hover:underline"
+                      className="text-xs font-semibold text-[#1D4ED8] hover:underline"
                     >
                       Open inventory
                     </button>
@@ -515,14 +515,14 @@ export function AdminPage() {
                         : 'All products have healthy stock levels.'}
                     </p>
                   ) : (
-                    <div className="divide-y divide-[#E8E8E8] text-xs">
+                    <div className="divide-y divide-[#DCE7F5] text-xs">
                       {products
                         .filter((p) => p.stockQuantity <= 5)
                         .slice(0, 5)
                         .map((p) => (
                           <div key={p.id} className="py-2.5 flex items-center justify-between">
                             <div>
-                              <p className="font-semibold text-[#151515]">{p.name}</p>
+                              <p className="font-semibold text-[#0B1530]">{p.name}</p>
                               <p className="text-zinc-500 font-mono">{p.sku}</p>
                             </div>
                             <span

@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { StoreProvider } from './context/StoreContext';
+import { SnowProvider } from './context/SnowContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
+import { FloatingCartButton } from './components/FloatingCartButton';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { ToastContainer } from './components/ToastContainer';
 import { HomePage } from './pages/HomePage';
@@ -66,9 +69,15 @@ function AppShell() {
   const isAdminRoute = pathname.startsWith('/admin');
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#151515]">
+    <div className="min-h-screen flex flex-col bg-white text-[#0B1530]">
       {!isAdminRoute && <Navbar />}
-      <div className="flex-1">
+      <motion.div
+        key={pathname}
+        initial={{ opacity: 0.92, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        className="flex-1"
+      >
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/shop" element={<ShopPage />} />
@@ -99,9 +108,10 @@ function AppShell() {
           <Route path="/policies/:type" element={<PolicyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </div>
+      </motion.div>
       {!isAdminRoute && <Footer />}
       {!isAdminRoute && <CartDrawer />}
+      {!isAdminRoute && <FloatingCartButton />}
       <MobileBottomNav />
       <ToastContainer />
     </div>
@@ -111,12 +121,14 @@ function AppShell() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <StoreProvider>
-        <BrowserRouter>
-          <RouteMeta />
-          <AppShell />
-        </BrowserRouter>
-      </StoreProvider>
+      <SnowProvider>
+        <StoreProvider>
+          <BrowserRouter>
+            <RouteMeta />
+            <AppShell />
+          </BrowserRouter>
+        </StoreProvider>
+      </SnowProvider>
     </ErrorBoundary>
   );
 }

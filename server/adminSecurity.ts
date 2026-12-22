@@ -739,15 +739,15 @@ export function renderHttp403HtmlPage(detail?: string): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>403 Forbidden — SHOE BOX</title>
     <style>
-      body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: #F7F7F7; color: #151515; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
-      .card { max-width: 460px; width: 100%; background: #FFFFFF; border: 1px solid #E8E8E8; border-radius: 20px; padding: 36px 28px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.04); }
-      .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #FFF1F2; color: #B5122A; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-      h1 { font-size: 26px; font-weight: 800; margin: 16px 0 8px; color: #151515; }
-      p { font-size: 14px; line-height: 1.6; color: #52525B; margin: 0 0 24px; }
+      body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: linear-gradient(135deg, #F4F8FF, #E0F2FE); color: #0B1530; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+      .card { max-width: 460px; width: 100%; background: #FFFFFF; border: 1px solid #DCE7F5; border-radius: 24px; padding: 36px 28px; text-align: center; box-shadow: 0 24px 60px -24px rgba(11,21,48,0.22); }
+      .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BAE6FD; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+      h1 { font-size: 26px; font-weight: 800; margin: 16px 0 8px; color: #0B1530; }
+      p { font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 24px; }
       .actions { display: flex; flex-direction: column; gap: 10px; }
-      a { display: inline-block; padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; text-decoration: none; }
-      .primary { background: #B5122A; color: #FFFFFF; }
-      .secondary { border: 1px solid #E8E8E8; color: #151515; background: #FFFFFF; }
+      a { display: inline-block; padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; text-decoration: none; }
+      .primary { background: linear-gradient(135deg, #2563EB, #1D4ED8); color: #FFFFFF; }
+      .secondary { border: 1px solid #DCE7F5; color: #0B1530; background: #FFFFFF; }
     </style>
   </head>
   <body>

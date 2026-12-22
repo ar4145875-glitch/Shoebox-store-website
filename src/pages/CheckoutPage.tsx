@@ -534,7 +534,7 @@ export function CheckoutPage() {
           pinCode: pinCode.trim(),
         },
         theme: {
-          color: '#B5122A',
+          color: '#1D4ED8',
         },
         modal: {
           ondismiss: async () => {
@@ -744,10 +744,10 @@ export function CheckoutPage() {
   if (cart.length === 0 && !activeQrSession) {
     return (
       <main className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <div className="w-14 h-14 mx-auto rounded-full bg-[#F7F7F7] flex items-center justify-center text-zinc-400">
+        <div className="w-14 h-14 mx-auto rounded-full bg-[#F4F8FF] flex items-center justify-center text-zinc-400">
           <ShoppingBag className="w-6 h-6" />
         </div>
-        <h1 className="font-display text-2xl font-bold text-[#151515]">
+        <h1 className="font-display text-2xl font-bold text-[#0B1530]">
           Your shopping bag is empty
         </h1>
         <p className="text-sm text-zinc-600">
@@ -755,7 +755,7 @@ export function CheckoutPage() {
         </p>
         <Link
           to="/shop"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-[#B5122A] hover:bg-[#790F24] text-white text-sm font-semibold rounded-lg"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-sm font-semibold rounded-lg"
         >
           Browse Shop
         </Link>
@@ -768,16 +768,16 @@ export function CheckoutPage() {
       <div>
         <Link
           to="/shop"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-[#151515]"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-[#0B1530]"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Continue Shopping</span>
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-4 mt-2">
-          <h1 className="font-display text-3xl font-bold text-[#151515]">
+          <h1 className="font-display text-3xl font-bold text-[#0B1530]">
             Secure Online Checkout
           </h1>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B5122A] bg-[#F7F7F7] border border-[#E8E8E8] px-3 py-1.5 rounded-lg">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] bg-[#F4F8FF] border border-[#DCE7F5] px-3 py-1.5 rounded-lg">
             <ShieldCheck className="w-4 h-4" />
             <span>India-Wide Delivery · Prepaid Online Only</span>
           </span>
@@ -785,9 +785,9 @@ export function CheckoutPage() {
       </div>
 
       {!user && (
-        <div className="border border-[#E8E8E8] bg-[#F7F7F7] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="border border-[#DCE7F5] bg-[#F4F8FF] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#151515]">
+            <h2 className="font-display text-lg font-bold text-[#0B1530]">
               Sign in to place and track your order
             </h2>
             <p className="text-sm text-zinc-600">
@@ -797,7 +797,7 @@ export function CheckoutPage() {
           <button
             type="button"
             onClick={() => signInWithGoogle()}
-            className="px-5 py-2.5 bg-[#B5122A] hover:bg-[#790F24] text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
+            className="px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
           >
             Continue with Google
           </button>
@@ -818,10 +818,10 @@ export function CheckoutPage() {
       {paymentFailureMsg && (
         <div
           role="alert"
-          className="border border-[#B5122A]/40 bg-red-50 text-red-950 rounded-xl p-4 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="border border-[#1D4ED8]/40 bg-red-50 text-red-950 rounded-xl p-4 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="w-5 h-5 text-[#B5122A] shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-[#1D4ED8] shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Online Payment Not Completed</p>
               <p className="text-xs text-red-900 mt-0.5">{paymentFailureMsg}</p>
@@ -841,10 +841,10 @@ export function CheckoutPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         <form
           onSubmit={handlePlaceOrder}
-          className="lg:col-span-7 border border-[#E8E8E8] rounded-2xl p-6 sm:p-8 bg-white space-y-6"
+          className="lg:col-span-7 border border-[#DCE7F5] rounded-2xl p-6 sm:p-8 bg-white space-y-6"
         >
           {savedAddresses.length > 0 && (
-            <div className="space-y-2 pb-4 border-b border-[#E8E8E8]">
+            <div className="space-y-2 pb-4 border-b border-[#DCE7F5]">
               <p className="text-xs font-semibold text-zinc-700">Use a Saved Address</p>
               <div className="flex flex-wrap gap-2">
                 {savedAddresses.map((addr) => (
@@ -852,9 +852,9 @@ export function CheckoutPage() {
                     key={addr.id}
                     type="button"
                     onClick={() => handleSelectSavedAddress(addr)}
-                    className="px-3 py-2 text-xs border border-[#E8E8E8] hover:border-[#B5122A] rounded-lg text-left"
+                    className="px-3 py-2 text-xs border border-[#DCE7F5] hover:border-[#1D4ED8] rounded-lg text-left"
                   >
-                    <span className="font-semibold text-[#151515]">{addr.label}</span>
+                    <span className="font-semibold text-[#0B1530]">{addr.label}</span>
                     <span className="text-zinc-500">
                       {' '}
                       · {addr.city || addr.district} ({addr.pinCode})
@@ -867,7 +867,7 @@ export function CheckoutPage() {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-[#151515]">
+              <h2 className="font-display text-lg font-bold text-[#0B1530]">
                 India-Wide Delivery Details
               </h2>
               <span className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">
@@ -886,7 +886,7 @@ export function CheckoutPage() {
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
                 />
               </div>
 
@@ -901,7 +901,7 @@ export function CheckoutPage() {
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
                   placeholder="10-digit Indian mobile number"
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
                 />
               </div>
             </div>
@@ -916,7 +916,7 @@ export function CheckoutPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
               />
             </div>
 
@@ -931,7 +931,7 @@ export function CheckoutPage() {
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
                 placeholder="House / Building no., street, landmark"
-                className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
               />
             </div>
 
@@ -947,7 +947,7 @@ export function CheckoutPage() {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="e.g. Kupwara, Srinagar, Delhi"
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
                 />
               </div>
 
@@ -962,7 +962,7 @@ export function CheckoutPage() {
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
                   placeholder="e.g. Kupwara"
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
                 />
               </div>
 
@@ -977,7 +977,7 @@ export function CheckoutPage() {
                   value={stateName}
                   onChange={(e) => setStateName(e.target.value)}
                   placeholder="e.g. Jammu & Kashmir"
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
                 />
               </div>
 
@@ -994,12 +994,12 @@ export function CheckoutPage() {
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder="e.g. 193222"
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm tabular-nums focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm tabular-nums focus:outline-none focus:border-[#1D4ED8]"
                 />
                 {pinCode.length === 6 && (
                   <p
                     className={`text-[11px] mt-1 ${
-                      isValidIndianPinCode(pinCode) ? 'text-emerald-700' : 'text-[#B5122A]'
+                      isValidIndianPinCode(pinCode) ? 'text-emerald-700' : 'text-[#1D4ED8]'
                     }`}
                   >
                     {pinZone
@@ -1012,9 +1012,9 @@ export function CheckoutPage() {
           </div>
 
           {/* Strictly Gateway-Supported Online & Dynamic UPI QR Methods Only (Zero COD) */}
-          <div className="space-y-3 pt-4 border-t border-[#E8E8E8]">
+          <div className="space-y-3 pt-4 border-t border-[#DCE7F5]">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold text-[#151515]">
+              <h2 className="font-display text-lg font-bold text-[#0B1530]">
                 UPI QR &amp; Online Payment
               </h2>
               <span className="text-[11px] font-semibold text-zinc-500">
@@ -1049,9 +1049,9 @@ export function CheckoutPage() {
                       className={`${isWide ? 'sm:col-span-2' : ''} flex items-start gap-3 p-4 border rounded-xl transition-colors ${
                         onlinePaymentReady
                           ? selected
-                            ? 'border-[#B5122A] bg-[#B5122A]/5 cursor-pointer'
-                            : 'border-[#E8E8E8] hover:border-zinc-300 cursor-pointer'
-                          : 'border-[#E8E8E8] bg-[#F7F7F7] opacity-75 cursor-not-allowed'
+                            ? 'border-[#1D4ED8] bg-[#1D4ED8]/5 cursor-pointer'
+                            : 'border-[#DCE7F5] hover:border-zinc-300 cursor-pointer'
+                          : 'border-[#DCE7F5] bg-[#F4F8FF] opacity-75 cursor-not-allowed'
                       }`}
                     >
                       <input
@@ -1061,24 +1061,24 @@ export function CheckoutPage() {
                         checked={selected}
                         disabled={!onlinePaymentReady}
                         onChange={() => setPaymentMethod(opt.id)}
-                        className="mt-1 accent-[#B5122A]"
+                        className="mt-1 accent-[#1D4ED8]"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           {opt.icon === 'qr' && (
-                            <QrCode className="w-4 h-4 text-[#B5122A] shrink-0" />
+                            <QrCode className="w-4 h-4 text-[#1D4ED8] shrink-0" />
                           )}
                           {opt.icon === 'upi' && (
-                            <Smartphone className="w-4 h-4 text-[#B5122A] shrink-0" />
+                            <Smartphone className="w-4 h-4 text-[#1D4ED8] shrink-0" />
                           )}
                           {opt.icon === 'card' && (
-                            <CreditCard className="w-4 h-4 text-[#B5122A] shrink-0" />
+                            <CreditCard className="w-4 h-4 text-[#1D4ED8] shrink-0" />
                           )}
-                          <span className="text-sm font-semibold text-[#151515]">
+                          <span className="text-sm font-semibold text-[#0B1530]">
                             {opt.title}
                           </span>
                           {opt.badge && (
-                            <span className="text-[10px] font-bold uppercase tracking-wider bg-[#B5122A] text-white px-2 py-0.5 rounded">
+                            <span className="text-[10px] font-bold uppercase tracking-wider bg-[#1D4ED8] text-white px-2 py-0.5 rounded">
                               {opt.badge}
                             </span>
                           )}
@@ -1097,7 +1097,7 @@ export function CheckoutPage() {
           <button
             type="submit"
             disabled={submitting || !user || !onlinePaymentReady}
-            className="w-full py-3.5 px-6 bg-[#B5122A] hover:bg-[#790F24] disabled:bg-zinc-200 disabled:text-zinc-700 disabled:border disabled:border-zinc-300 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+            className="w-full py-3.5 px-6 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-zinc-200 disabled:text-zinc-700 disabled:border disabled:border-zinc-300 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
           >
             {paymentMethod === 'UPI_QR' ? (
               <QrCode className="w-4 h-4" />
@@ -1121,16 +1121,16 @@ export function CheckoutPage() {
         </form>
 
         {/* Order Summary Sidebar */}
-        <aside className="lg:col-span-5 border border-[#E8E8E8] rounded-2xl p-6 sm:p-8 bg-[#F7F7F7] space-y-6">
-          <h2 className="font-display text-lg font-bold text-[#151515]">Order Summary</h2>
+        <aside className="lg:col-span-5 border border-[#DCE7F5] rounded-2xl p-6 sm:p-8 bg-[#F4F8FF] space-y-6">
+          <h2 className="font-display text-lg font-bold text-[#0B1530]">Order Summary</h2>
 
-          <div className="space-y-3 divide-y divide-[#E8E8E8]">
+          <div className="space-y-3 divide-y divide-[#DCE7F5]">
             {cart.map((item) => (
               <div
                 key={`${item.productId}-${item.size}-${item.color}`}
                 className="flex items-center gap-3 pt-3 first:pt-0"
               >
-                <div className="w-14 h-14 rounded-lg bg-white border border-[#E8E8E8] overflow-hidden shrink-0">
+                <div className="w-14 h-14 rounded-lg bg-white border border-[#DCE7F5] overflow-hidden shrink-0">
                   {item.image ? (
                     <img
                       src={item.image}
@@ -1141,12 +1141,12 @@ export function CheckoutPage() {
                   ) : null}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#151515] truncate">{item.name}</p>
+                  <p className="text-sm font-semibold text-[#0B1530] truncate">{item.name}</p>
                   <p className="text-xs text-zinc-500">
                     Size UK {item.size} · {item.color} · Qty {item.quantity}
                   </p>
                 </div>
-                <span className="text-sm font-semibold tabular-nums text-[#151515]">
+                <span className="text-sm font-semibold tabular-nums text-[#0B1530]">
                   {formatCurrency(item.sellingPrice * item.quantity)}
                 </span>
               </div>
@@ -1154,7 +1154,7 @@ export function CheckoutPage() {
           </div>
 
           {/* Coupon Box */}
-          <div className="pt-4 border-t border-[#E8E8E8] space-y-2">
+          <div className="pt-4 border-t border-[#DCE7F5] space-y-2">
             <label htmlFor="coupon-input" className="block text-xs font-semibold text-zinc-700">
               Discount Coupon Code
             </label>
@@ -1165,19 +1165,19 @@ export function CheckoutPage() {
                 value={couponCodeInput}
                 onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
                 placeholder="Enter code"
-                className="flex-1 px-3 py-2 bg-white border border-[#E8E8E8] rounded-lg text-sm uppercase font-mono focus:outline-none focus:border-[#B5122A]"
+                className="flex-1 px-3 py-2 bg-white border border-[#DCE7F5] rounded-lg text-sm uppercase font-mono focus:outline-none focus:border-[#1D4ED8]"
               />
               <button
                 type="button"
                 onClick={handleApplyCoupon}
-                className="px-4 py-2 bg-[#151515] text-white text-xs font-semibold rounded-lg hover:bg-zinc-800 inline-flex items-center gap-1.5"
+                className="px-4 py-2 bg-[#0B1530] text-white text-xs font-semibold rounded-lg hover:bg-zinc-800 inline-flex items-center gap-1.5"
               >
                 <Tag className="w-3.5 h-3.5" />
                 <span>Apply</span>
               </button>
             </div>
             {(couponFeedback || totals.couponError) && (
-              <p className="text-xs text-[#B5122A]">
+              <p className="text-xs text-[#1D4ED8]">
                 {couponFeedback || totals.couponError}
               </p>
             )}
@@ -1189,7 +1189,7 @@ export function CheckoutPage() {
             )}
           </div>
 
-          <div className="space-y-2 pt-4 border-t border-[#E8E8E8] text-sm">
+          <div className="space-y-2 pt-4 border-t border-[#DCE7F5] text-sm">
             <div className="flex justify-between text-zinc-600">
               <span>Subtotal</span>
               <span className="tabular-nums">{formatCurrency(totals.subtotal)}</span>
@@ -1206,17 +1206,17 @@ export function CheckoutPage() {
                 {totals.deliveryFee === 0 ? 'Free' : formatCurrency(totals.deliveryFee)}
               </span>
             </div>
-            <div className="flex justify-between font-bold text-base text-[#151515] pt-3 border-t border-[#E8E8E8]">
+            <div className="flex justify-between font-bold text-base text-[#0B1530] pt-3 border-t border-[#DCE7F5]">
               <span>Order Total</span>
               <span className="tabular-nums">{formatCurrency(totals.totalAmount)}</span>
             </div>
           </div>
 
-          <div className="pt-2 border-t border-[#E8E8E8] text-xs text-zinc-600 flex items-start gap-2">
-            <Truck className="w-4 h-4 text-[#B5122A] shrink-0 mt-0.5" />
+          <div className="pt-2 border-t border-[#DCE7F5] text-xs text-zinc-600 flex items-start gap-2">
+            <Truck className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
             <span>
               Ships across India.{' '}
-              <Link to="/shipping" className="text-[#B5122A] font-semibold hover:underline">
+              <Link to="/shipping" className="text-[#1D4ED8] font-semibold hover:underline">
                 View shipping details
               </Link>
               .

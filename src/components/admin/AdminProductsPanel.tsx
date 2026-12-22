@@ -386,7 +386,7 @@ export function AdminProductsPanel({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#151515]">
+          <h2 className="font-display text-xl font-bold text-[#0B1530]">
             Product Catalogue ({products.length})
           </h2>
           <p className="text-xs text-zinc-500">
@@ -401,16 +401,16 @@ export function AdminProductsPanel({
               setCsvOpen((v) => !v);
               setFormOpen(false);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#E8E8E8] bg-white hover:bg-[#F7F7F7] text-[#151515] text-xs font-semibold rounded-lg transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#DCE7F5] bg-white hover:bg-[#F4F8FF] text-[#0B1530] text-xs font-semibold rounded-lg transition-colors"
           >
-            <FileSpreadsheet className="w-4 h-4 text-[#B5122A]" />
+            <FileSpreadsheet className="w-4 h-4 text-[#1D4ED8]" />
             <span>{csvOpen ? 'Close CSV Importer' : 'Bulk CSV Import'}</span>
           </button>
 
           <button
             type="button"
             onClick={openCreateForm}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#B5122A] hover:bg-[#790F24] text-white text-xs font-semibold rounded-lg transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-semibold rounded-lg transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Add New Product</span>
@@ -419,10 +419,10 @@ export function AdminProductsPanel({
       </div>
 
       {csvOpen && (
-        <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E8E8E8]">
+        <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#DCE7F5]">
             <div>
-              <h3 className="font-display text-base font-bold text-[#151515]">
+              <h3 className="font-display text-base font-bold text-[#0B1530]">
                 Validated Bulk CSV Product Importer
               </h3>
               <p className="text-xs text-zinc-500 mt-0.5">
@@ -433,12 +433,12 @@ export function AdminProductsPanel({
               <button
                 type="button"
                 onClick={handleDownloadSampleCsv}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#E8E8E8] hover:bg-[#F7F7F7] text-xs font-semibold rounded-lg"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#DCE7F5] hover:bg-[#F4F8FF] text-xs font-semibold rounded-lg"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Sample CSV</span>
               </button>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#151515] hover:bg-[#B5122A] text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#0B1530] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors">
                 <Upload className="w-3.5 h-3.5" />
                 <span>Load .CSV File</span>
                 <input
@@ -456,12 +456,12 @@ export function AdminProductsPanel({
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
             placeholder="Paste CSV rows including header row, or upload a .csv file above..."
-            className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-xl text-xs font-mono bg-[#F7F7F7] focus:bg-white focus:outline-none focus:border-[#B5122A]"
+            className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-xl text-xs font-mono bg-[#F4F8FF] focus:bg-white focus:outline-none focus:border-[#1D4ED8]"
           />
 
           {csvText.trim() && (
             <div className="space-y-2 text-xs">
-              <p className="font-semibold text-[#151515]">
+              <p className="font-semibold text-[#0B1530]">
                 Validation Preview:{' '}
                 <span className="text-emerald-700">
                   {csvValidation.validProducts.length} valid product(s)
@@ -490,7 +490,7 @@ export function AdminProductsPanel({
                 setCsvOpen(false);
                 setCsvText('');
               }}
-              className="px-4 py-2 border border-[#E8E8E8] text-xs font-semibold rounded-lg"
+              className="px-4 py-2 border border-[#DCE7F5] text-xs font-semibold rounded-lg"
             >
               Cancel
             </button>
@@ -498,7 +498,7 @@ export function AdminProductsPanel({
               type="button"
               disabled={importingCsv || csvValidation.validProducts.length === 0}
               onClick={handleConfirmCsvImport}
-              className="px-5 py-2 bg-[#B5122A] hover:bg-[#790F24] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors"
+              className="px-5 py-2 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors"
             >
               {importingCsv
                 ? 'Importing...'
@@ -511,10 +511,10 @@ export function AdminProductsPanel({
       {formOpen && (
         <form
           onSubmit={handleSubmit}
-          className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-6"
+          className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-6"
         >
-          <div className="flex items-center justify-between pb-4 border-b border-[#E8E8E8]">
-            <h3 className="font-display text-lg font-bold text-[#151515]">
+          <div className="flex items-center justify-between pb-4 border-b border-[#DCE7F5]">
+            <h3 className="font-display text-lg font-bold text-[#0B1530]">
               {editingId ? 'Edit Product' : 'Add New Product'}
             </h3>
             <button
@@ -523,7 +523,7 @@ export function AdminProductsPanel({
                 setFormOpen(false);
                 resetForm();
               }}
-              className="text-xs font-semibold text-zinc-500 hover:text-[#151515]"
+              className="text-xs font-semibold text-zinc-500 hover:text-[#0B1530]"
             >
               Cancel
             </button>
@@ -648,7 +648,7 @@ export function AdminProductsPanel({
           </div>
 
           {/* 7. Product Images Upload */}
-          <div className="space-y-3 p-4 bg-[#F7F7F7] border border-zinc-200 rounded-xl">
+          <div className="space-y-3 p-4 bg-[#F4F8FF] border border-zinc-200 rounded-xl">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold text-zinc-900">
@@ -658,7 +658,7 @@ export function AdminProductsPanel({
                   Upload multiple JPG/PNG/WEBP photos to Firebase Storage or add HTTPS URLs.
                 </p>
               </div>
-              <label className="inline-flex items-center gap-2 px-3.5 py-2 bg-zinc-950 hover:bg-[#B5122A] text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors">
+              <label className="inline-flex items-center gap-2 px-3.5 py-2 bg-zinc-950 hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors">
                 <Upload className="w-3.5 h-3.5" />
                 <span>
                   {uploadingImage ? `Uploading ${uploadProgress}%...` : 'Upload Images'}
@@ -708,7 +708,7 @@ export function AdminProductsPanel({
                       />
                     </div>
                     <div className="flex items-center justify-between text-[11px]">
-                      <label className="inline-flex items-center gap-1 text-zinc-700 hover:text-[#B5122A] cursor-pointer font-medium">
+                      <label className="inline-flex items-center gap-1 text-zinc-700 hover:text-[#1D4ED8] cursor-pointer font-medium">
                         <RefreshCw className="w-3 h-3" />
                         <span>Replace</span>
                         <input
@@ -734,7 +734,7 @@ export function AdminProductsPanel({
           </div>
 
           {/* 8 & 10. Sizes & Stock per Size */}
-          <div className="space-y-3 p-4 bg-[#F7F7F7] border border-zinc-200 rounded-xl">
+          <div className="space-y-3 p-4 bg-[#F4F8FF] border border-zinc-200 rounded-xl">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-zinc-900">
                 8 &amp; 10. Available Shoe Sizes &amp; Stock Quantity (Total:{' '}
@@ -906,7 +906,7 @@ export function AdminProductsPanel({
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 bg-[#B5122A] hover:bg-[#790F24] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
+              className="px-6 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
             >
               {saving ? 'Saving...' : editingId ? 'Update Product' : 'Save Product'}
             </button>
@@ -927,7 +927,7 @@ export function AdminProductsPanel({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="border border-zinc-200 rounded-2xl p-10 text-center bg-[#F7F7F7] space-y-2">
+        <div className="border border-zinc-200 rounded-2xl p-10 text-center bg-[#F4F8FF] space-y-2">
           <p className="font-display text-base font-semibold text-zinc-950">
             No products in catalogue
           </p>
@@ -938,7 +938,7 @@ export function AdminProductsPanel({
       ) : (
         <div className="overflow-x-auto border border-zinc-200 rounded-2xl bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F7F7F7] border-b border-zinc-200 text-zinc-600 font-semibold">
+            <thead className="bg-[#F4F8FF] border-b border-zinc-200 text-zinc-600 font-semibold">
               <tr>
                 <th className="py-3 px-4">Product</th>
                 <th className="py-3 px-4">Category</th>
@@ -969,7 +969,7 @@ export function AdminProductsPanel({
                           <p className="font-semibold text-zinc-950 flex items-center gap-1">
                             <span>{p.name}</span>
                             {p.featured && (
-                              <Star className="w-3 h-3 fill-[#B5122A] text-[#B5122A]" />
+                              <Star className="w-3 h-3 fill-[#1D4ED8] text-[#1D4ED8]" />
                             )}
                           </p>
                           <p className="text-zinc-500 font-mono">
@@ -987,7 +987,7 @@ export function AdminProductsPanel({
                         {formatCurrency(p.mrp)}
                       </span>
                       {disc > 0 && (
-                        <span className="text-[#B5122A] ml-1">(-{disc}%)</span>
+                        <span className="text-[#1D4ED8] ml-1">(-{disc}%)</span>
                       )}
                     </td>
                     <td className="py-3 px-4 tabular-nums">

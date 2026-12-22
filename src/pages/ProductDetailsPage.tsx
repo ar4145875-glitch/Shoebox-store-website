@@ -128,11 +128,11 @@ export function ProductDetailsPage() {
     return (
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-          <div className="aspect-square rounded-2xl bg-[#F7F7F7] animate-pulse" />
+          <div className="aspect-square rounded-2xl bg-[#F4F8FF] animate-pulse" />
           <div className="space-y-4">
-            <div className="h-8 w-2/3 bg-[#F7F7F7] rounded animate-pulse" />
-            <div className="h-6 w-1/3 bg-[#F7F7F7] rounded animate-pulse" />
-            <div className="h-32 w-full bg-[#F7F7F7] rounded animate-pulse" />
+            <div className="h-8 w-2/3 bg-[#F4F8FF] rounded animate-pulse" />
+            <div className="h-6 w-1/3 bg-[#F4F8FF] rounded animate-pulse" />
+            <div className="h-32 w-full bg-[#F4F8FF] rounded animate-pulse" />
           </div>
         </div>
       </main>
@@ -142,7 +142,7 @@ export function ProductDetailsPage() {
   if (!product) {
     return (
       <main className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="font-display text-2xl font-bold text-[#151515]">
+        <h1 className="font-display text-2xl font-bold text-[#0B1530]">
           Product not found
         </h1>
         <p className="text-sm text-zinc-600">
@@ -150,7 +150,7 @@ export function ProductDetailsPage() {
         </p>
         <Link
           to="/shop"
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#B5122A] hover:bg-[#790F24] text-white text-sm font-semibold rounded-lg"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-sm font-semibold rounded-lg"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Shop</span>
@@ -219,7 +219,7 @@ export function ProductDetailsPage() {
       <div>
         <Link
           to="/shop"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-[#151515] mb-6"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-[#0B1530] mb-6"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Shop</span>
@@ -228,7 +228,7 @@ export function ProductDetailsPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Left Sticky Image Gallery */}
           <div className="lg:col-span-7 space-y-4 lg:sticky lg:top-28">
-            <div className="relative aspect-[4/3] bg-[#F7F7F7] border border-[#E8E8E8] rounded-2xl overflow-hidden group">
+            <div className="relative aspect-[4/3] bg-[#F4F8FF] border border-[#DCE7F5] rounded-2xl overflow-hidden group">
               {activeImage ? (
                 <>
                   <img
@@ -242,7 +242,7 @@ export function ProductDetailsPage() {
                     type="button"
                     onClick={() => setZoomOpen(true)}
                     aria-label="Zoom product image"
-                    className="absolute bottom-4 right-4 px-3 py-2 bg-white/95 border border-[#E8E8E8] rounded-lg text-xs font-semibold text-[#151515] inline-flex items-center gap-1.5 shadow-sm hover:bg-[#F7F7F7]"
+                    className="absolute bottom-4 right-4 px-3 py-2 bg-white/95 border border-[#DCE7F5] rounded-lg text-xs font-semibold text-[#0B1530] inline-flex items-center gap-1.5 shadow-sm hover:bg-[#F4F8FF]"
                   >
                     <ZoomIn className="w-4 h-4" />
                     <span>Zoom</span>
@@ -266,8 +266,8 @@ export function ProductDetailsPage() {
                     aria-label={`View image ${idx + 1}`}
                     className={`aspect-square rounded-lg overflow-hidden border-2 transition-colors ${
                       idx === activeImageIdx
-                        ? 'border-[#B5122A]'
-                        : 'border-[#E8E8E8] hover:border-zinc-400'
+                        ? 'border-[#1D4ED8]'
+                        : 'border-[#DCE7F5] hover:border-zinc-400'
                     }`}
                   >
                     <img
@@ -283,12 +283,12 @@ export function ProductDetailsPage() {
           </div>
 
           {/* Right Purchase Module */}
-          <div className="lg:col-span-5 space-y-6 border border-[#E8E8E8] rounded-2xl p-6 sm:p-8 bg-white lg:sticky lg:top-28">
+          <div className="lg:col-span-5 space-y-6 border border-[#DCE7F5] rounded-2xl p-6 sm:p-8 bg-white lg:sticky lg:top-28">
             <div className="space-y-2">
               <p className="text-xs font-medium text-zinc-500">
                 {product.brand} · {product.categoryName} · SKU {product.sku}
               </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0B1530]">
                 {product.name}
               </h1>
               {avgRating && (
@@ -302,8 +302,8 @@ export function ProductDetailsPage() {
               )}
             </div>
 
-            <div className="flex items-baseline gap-3 pb-4 border-b border-[#E8E8E8] tabular-nums">
-              <span className="font-display text-3xl font-bold text-[#151515]">
+            <div className="flex items-baseline gap-3 pb-4 border-b border-[#DCE7F5] tabular-nums">
+              <span className="font-display text-3xl font-bold text-[#0B1530]">
                 {formatCurrency(product.sellingPrice)}
               </span>
               {product.mrp > product.sellingPrice && (
@@ -311,7 +311,7 @@ export function ProductDetailsPage() {
                   <span className="text-base text-zinc-400 line-through">
                     {formatCurrency(product.mrp)}
                   </span>
-                  <span className="text-sm font-bold text-[#B5122A]">
+                  <span className="text-sm font-bold text-[#1D4ED8]">
                     {discount}% off
                   </span>
                 </>
@@ -320,7 +320,7 @@ export function ProductDetailsPage() {
 
             {/* Color Selector */}
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#151515]">
+              <p className="text-xs font-semibold text-[#0B1530]">
                 Colour: <span className="font-normal text-zinc-600">{selectedColor}</span>
               </p>
               <div className="flex flex-wrap gap-2">
@@ -331,8 +331,8 @@ export function ProductDetailsPage() {
                     onClick={() => setSelectedColor(color)}
                     className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${
                       selectedColor === color
-                        ? 'border-[#B5122A] bg-[#B5122A]/5 text-[#B5122A]'
-                        : 'border-[#E8E8E8] text-zinc-700 hover:border-[#151515]'
+                        ? 'border-[#1D4ED8] bg-[#1D4ED8]/5 text-[#1D4ED8]'
+                        : 'border-[#DCE7F5] text-zinc-700 hover:border-[#0B1530]'
                     }`}
                   >
                     {color}
@@ -344,9 +344,9 @@ export function ProductDetailsPage() {
             {/* Size Selector (Requires Explicit Choice) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#151515]">Select Shoe Size</span>
+                <span className="font-semibold text-[#0B1530]">Select Shoe Size</span>
                 {!selectedSize ? (
-                  <span className="font-semibold text-[#B5122A]">Required before adding</span>
+                  <span className="font-semibold text-[#1D4ED8]">Required before adding</span>
                 ) : (
                   <span
                     className={`font-medium ${
@@ -375,10 +375,10 @@ export function ProductDetailsPage() {
                       }}
                       className={`py-2.5 text-xs font-semibold rounded-lg border transition-colors tabular-nums ${
                         disabled
-                          ? 'border-[#E8E8E8] bg-[#F7F7F7] text-zinc-400 line-through cursor-not-allowed'
+                          ? 'border-[#DCE7F5] bg-[#F4F8FF] text-zinc-400 line-through cursor-not-allowed'
                           : active
-                            ? 'border-[#B5122A] bg-[#B5122A] text-white'
-                            : 'border-[#E8E8E8] bg-white text-[#151515] hover:border-[#151515]'
+                            ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
+                            : 'border-[#DCE7F5] bg-white text-[#0B1530] hover:border-[#0B1530]'
                       }`}
                     >
                       UK {size}
@@ -391,13 +391,13 @@ export function ProductDetailsPage() {
             {/* Quantity & Action Buttons */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center gap-3">
-                <div className="inline-flex items-center border border-[#E8E8E8] rounded-lg">
+                <div className="inline-flex items-center border border-[#DCE7F5] rounded-lg">
                   <button
                     type="button"
                     disabled={!selectedSize || sizeStockAvailable <= 0}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     aria-label="Decrease quantity"
-                    className="p-2.5 text-[#151515] hover:bg-[#F7F7F7] disabled:opacity-40 rounded-l-lg"
+                    className="p-2.5 text-[#0B1530] hover:bg-[#F4F8FF] disabled:opacity-40 rounded-l-lg"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -411,7 +411,7 @@ export function ProductDetailsPage() {
                       )
                     }
                     aria-label="Increase quantity"
-                    className="p-2.5 text-[#151515] hover:bg-[#F7F7F7] disabled:opacity-40 rounded-r-lg"
+                    className="p-2.5 text-[#0B1530] hover:bg-[#F4F8FF] disabled:opacity-40 rounded-r-lg"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -421,11 +421,11 @@ export function ProductDetailsPage() {
                   type="button"
                   onClick={() => toggleWishlist(product.id)}
                   aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-                  className="p-3 border border-[#E8E8E8] rounded-lg hover:border-[#B5122A] transition-colors"
+                  className="p-3 border border-[#DCE7F5] rounded-lg hover:border-[#1D4ED8] transition-colors"
                 >
                   <Heart
                     className={`w-5 h-5 ${
-                      isWishlisted ? 'fill-[#B5122A] text-[#B5122A]' : 'text-[#151515]'
+                      isWishlisted ? 'fill-[#1D4ED8] text-[#1D4ED8]' : 'text-[#0B1530]'
                     }`}
                   />
                 </button>
@@ -436,7 +436,7 @@ export function ProductDetailsPage() {
                   type="button"
                   disabled={!canPurchase}
                   onClick={handleAddToCart}
-                  className="py-3 px-5 bg-[#151515] hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-500 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+                  className="py-3 px-5 bg-[#0B1530] hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-500 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   <span>{selectedSize ? 'Add to Cart' : 'Select Size First'}</span>
@@ -445,14 +445,14 @@ export function ProductDetailsPage() {
                   type="button"
                   disabled={!canPurchase}
                   onClick={handleBuyNow}
-                  className="py-3 px-5 bg-[#B5122A] hover:bg-[#790F24] disabled:bg-zinc-200 disabled:text-zinc-500 text-white text-sm font-semibold rounded-lg transition-colors"
+                  className="py-3 px-5 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-zinc-200 disabled:text-zinc-500 text-white text-sm font-semibold rounded-lg transition-colors"
                 >
                   Buy Now
                 </button>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#E8E8E8] space-y-4">
+            <div className="pt-4 border-t border-[#DCE7F5] space-y-4">
               <div className="space-y-2">
                 <h2 className="text-xs font-bold uppercase tracking-wide text-zinc-500">
                   Product Description
@@ -462,11 +462,11 @@ export function ProductDetailsPage() {
                 </p>
               </div>
 
-              <div className="bg-[#F7F7F7] rounded-xl p-4 space-y-3 text-xs text-zinc-700">
+              <div className="bg-[#F4F8FF] rounded-xl p-4 space-y-3 text-xs text-zinc-700">
                 <div className="flex items-start gap-2.5">
-                  <Truck className="w-4 h-4 text-[#B5122A] shrink-0 mt-0.5" />
+                  <Truck className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-[#151515]">India-Wide Shipping</p>
+                    <p className="font-semibold text-[#0B1530]">India-Wide Shipping</p>
                     <p className="mt-0.5 leading-relaxed">
                       {settings.shippingPolicy}
                       {settings.freeDeliveryThreshold > 0
@@ -475,10 +475,10 @@ export function ProductDetailsPage() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5 pt-2 border-t border-[#E8E8E8]">
-                  <RotateCcw className="w-4 h-4 text-[#B5122A] shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 pt-2 border-t border-[#DCE7F5]">
+                  <RotateCcw className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-[#151515]">Return &amp; Exchange Policy</p>
+                    <p className="font-semibold text-[#0B1530]">Return &amp; Exchange Policy</p>
                     <p className="mt-0.5 leading-relaxed">{settings.returnPolicy}</p>
                   </div>
                 </div>
@@ -493,9 +493,9 @@ export function ProductDetailsPage() {
       </div>
 
       {/* Customer Reviews */}
-      <section className="border-t border-[#E8E8E8] pt-12 grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <section className="border-t border-[#DCE7F5] pt-12 grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-5 space-y-4">
-          <h2 className="font-display text-2xl font-bold text-[#151515]">
+          <h2 className="font-display text-2xl font-bold text-[#0B1530]">
             Customer Reviews
           </h2>
           <p className="text-sm text-zinc-600">
@@ -504,10 +504,10 @@ export function ProductDetailsPage() {
 
           <form
             onSubmit={handleReviewSubmit}
-            className="border border-[#E8E8E8] rounded-xl p-5 space-y-4 bg-[#F7F7F7]"
+            className="border border-[#DCE7F5] rounded-xl p-5 space-y-4 bg-[#F4F8FF]"
           >
             <div>
-              <label className="block text-xs font-semibold text-[#151515] mb-1.5">
+              <label className="block text-xs font-semibold text-[#0B1530] mb-1.5">
                 Rating
               </label>
               <div className="flex items-center gap-1.5">
@@ -531,7 +531,7 @@ export function ProductDetailsPage() {
               </div>
             </div>
             <div>
-              <label htmlFor="review-comment" className="block text-xs font-semibold text-[#151515] mb-1.5">
+              <label htmlFor="review-comment" className="block text-xs font-semibold text-[#0B1530] mb-1.5">
                 Your Review
               </label>
               <textarea
@@ -544,13 +544,13 @@ export function ProductDetailsPage() {
                     ? 'Tell shoppers about the sizing and comfort...'
                     : 'Sign in via Account to post a review.'
                 }
-                className="w-full px-3 py-2 text-sm border border-[#E8E8E8] rounded-lg bg-white focus:outline-none focus:border-[#B5122A]"
+                className="w-full px-3 py-2 text-sm border border-[#DCE7F5] rounded-lg bg-white focus:outline-none focus:border-[#1D4ED8]"
               />
             </div>
             <button
               type="submit"
               disabled={submittingReview}
-              className="px-5 py-2.5 bg-[#151515] hover:bg-[#B5122A] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
+              className="px-5 py-2.5 bg-[#0B1530] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
             >
               {submittingReview ? 'Submitting...' : 'Post Review'}
             </button>
@@ -559,17 +559,17 @@ export function ProductDetailsPage() {
 
         <div className="lg:col-span-7 space-y-4">
           {reviews.length === 0 ? (
-            <div className="border border-[#E8E8E8] rounded-xl p-8 text-center text-sm text-zinc-500">
+            <div className="border border-[#DCE7F5] rounded-xl p-8 text-center text-sm text-zinc-500">
               No reviews yet for {product.name}. Be the first to review after trying your pair.
             </div>
           ) : (
             reviews.map((rev) => (
               <div
                 key={rev.id}
-                className="border border-[#E8E8E8] rounded-xl p-5 bg-white space-y-2"
+                className="border border-[#DCE7F5] rounded-xl p-5 bg-white space-y-2"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#151515]">
+                  <span className="text-sm font-semibold text-[#0B1530]">
                     {rev.userName}
                   </span>
                   <div className="flex items-center gap-0.5">
@@ -594,8 +594,8 @@ export function ProductDetailsPage() {
 
       {/* Related & Recently Viewed */}
       {relatedProducts.length > 0 && (
-        <section className="border-t border-[#E8E8E8] pt-12 space-y-6">
-          <h2 className="font-display text-2xl font-bold text-[#151515]">
+        <section className="border-t border-[#DCE7F5] pt-12 space-y-6">
+          <h2 className="font-display text-2xl font-bold text-[#0B1530]">
             Related Footwear
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -607,8 +607,8 @@ export function ProductDetailsPage() {
       )}
 
       {recentlyViewedProducts.length > 0 && (
-        <section className="border-t border-[#E8E8E8] pt-12 space-y-6">
-          <h2 className="font-display text-2xl font-bold text-[#151515]">
+        <section className="border-t border-[#DCE7F5] pt-12 space-y-6">
+          <h2 className="font-display text-2xl font-bold text-[#0B1530]">
             Recently Viewed
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -632,7 +632,7 @@ export function ProductDetailsPage() {
             type="button"
             onClick={() => setZoomOpen(false)}
             aria-label="Close zoomed view"
-            className="absolute top-5 right-5 p-2 bg-white text-[#151515] rounded-full"
+            className="absolute top-5 right-5 p-2 bg-white text-[#0B1530] rounded-full"
           >
             <X className="w-5 h-5" />
           </button>

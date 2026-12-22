@@ -182,12 +182,12 @@ export function DynamicUpiQrScreen({
       role="dialog"
       aria-modal="true"
       aria-label="Complete your UPI QR payment"
-      className="fixed inset-0 z-50 bg-[#151515]/80 backdrop-blur-xs overflow-y-auto p-4 sm:p-6"
+      className="fixed inset-0 z-50 bg-[#0B1530]/80 backdrop-blur-xs overflow-y-auto p-4 sm:p-6"
     >
       <div className="min-h-full flex items-center justify-center">
-        <div className="w-full max-w-xl bg-white rounded-3xl overflow-hidden shadow-2xl border border-[#E8E8E8]">
-        {/* Luxury Crimson Header */}
-        <div className="bg-gradient-to-r from-[#B5122A] to-[#790F24] text-white px-6 py-5 flex items-center justify-between gap-4">
+        <div className="w-full max-w-xl bg-white rounded-3xl overflow-hidden shadow-2xl border border-[#DCE7F5]">
+        {/* Royal Blue Header */}
+        <div className="bg-gradient-to-r from-[#1D4ED8] to-[#1E3A8A] text-white px-6 py-5 flex items-center justify-between gap-4">
           <div className="bg-white rounded-xl px-2.5 py-1 shadow-xs">
             <BrandLogo logoUrl={logoUrl} storeName={storeName} size="sm" />
           </div>
@@ -216,10 +216,10 @@ export function DynamicUpiQrScreen({
               <CheckCircle2 className="w-9 h-9" />
             </div>
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B5122A]">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1D4ED8]">
                 Verified UPI Payment
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#0B1530]">
                 PAYMENT SUCCESSFUL
               </h2>
               <p className="text-sm text-zinc-600">
@@ -227,16 +227,16 @@ export function DynamicUpiQrScreen({
               </p>
             </div>
 
-            <div className="bg-[#F7F7F7] border border-[#E8E8E8] rounded-2xl p-5 text-left space-y-2.5 text-sm">
+            <div className="bg-[#F4F8FF] border border-[#DCE7F5] rounded-2xl p-5 text-left space-y-2.5 text-sm">
               <div className="flex justify-between">
                 <span className="text-zinc-500">Order Reference</span>
-                <span className="font-mono font-bold text-[#151515]">
+                <span className="font-mono font-bold text-[#0B1530]">
                   #{verifiedSummary.orderNumber}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-zinc-500">Transaction ID</span>
-                <span className="font-mono font-semibold text-[#151515]">
+                <span className="font-mono font-semibold text-[#0B1530]">
                   {verifiedSummary.paymentId}
                 </span>
               </div>
@@ -251,7 +251,7 @@ export function DynamicUpiQrScreen({
             <button
               type="button"
               onClick={() => onDoneNavigate(verifiedSummary.orderId)}
-              className="w-full py-3.5 px-6 bg-[#B5122A] hover:bg-[#790F24] text-white text-sm font-semibold rounded-xl transition-colors"
+              className="w-full py-3.5 px-6 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-sm font-semibold rounded-xl transition-colors"
             >
               View Order Confirmation
             </button>
@@ -259,7 +259,7 @@ export function DynamicUpiQrScreen({
         ) : (
           <div className="p-6 sm:p-8 space-y-6">
             <div className="text-center space-y-1.5">
-              <h2 className="font-display text-2xl font-bold tracking-tight text-[#151515]">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-[#0B1530]">
                 COMPLETE YOUR PAYMENT
               </h2>
               <p className="text-sm text-zinc-600">
@@ -268,12 +268,12 @@ export function DynamicUpiQrScreen({
             </div>
 
             {/* Amount & Reference Strip */}
-            <div className="grid grid-cols-2 gap-3 bg-[#F7F7F7] border border-[#E8E8E8] rounded-2xl p-4">
+            <div className="grid grid-cols-2 gap-3 bg-[#F4F8FF] border border-[#DCE7F5] rounded-2xl p-4">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                   Payable Amount
                 </p>
-                <p className="font-display text-2xl font-bold tabular-nums text-[#B5122A] mt-0.5">
+                <p className="font-display text-2xl font-bold tabular-nums text-[#1D4ED8] mt-0.5">
                   {formatCurrency(session.amountInr)}
                 </p>
               </div>
@@ -281,7 +281,7 @@ export function DynamicUpiQrScreen({
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                   Order Reference
                 </p>
-                <p className="font-mono text-sm font-bold text-[#151515] mt-1">
+                <p className="font-mono text-sm font-bold text-[#0B1530] mt-1">
                   #{session.orderNumber}
                 </p>
                 <p className="text-[11px] text-zinc-500 font-mono">
@@ -293,7 +293,7 @@ export function DynamicUpiQrScreen({
             {/* Dynamic QR Frame */}
             <div className="flex flex-col items-center justify-center space-y-4">
               {status === 'Pending' || status === 'Finalizing' ? (
-                <div className="relative p-4 bg-white border-2 border-[#B5122A]/25 rounded-2xl shadow-sm">
+                <div className="relative p-4 bg-white border-2 border-[#1D4ED8]/25 rounded-2xl shadow-sm">
                   {!imgLoadFailed ? (
                     <img
                       src={imgSrc}
@@ -309,8 +309,8 @@ export function DynamicUpiQrScreen({
                       className="w-60 h-60 sm:w-64 sm:h-64 object-contain mx-auto"
                     />
                   ) : (
-                    <div className="w-60 h-60 flex flex-col items-center justify-center text-center p-4 bg-[#F7F7F7] rounded-xl space-y-2">
-                      <QrCode className="w-10 h-10 text-[#B5122A]" />
+                    <div className="w-60 h-60 flex flex-col items-center justify-center text-center p-4 bg-[#F4F8FF] rounded-xl space-y-2">
+                      <QrCode className="w-10 h-10 text-[#1D4ED8]" />
                       <p className="text-xs text-zinc-600">
                         Preview blocked by browser. Open the official Razorpay QR directly:
                       </p>
@@ -318,7 +318,7 @@ export function DynamicUpiQrScreen({
                         href={session.qrImageUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3.5 py-2 bg-[#B5122A] text-white text-xs font-semibold rounded-lg"
+                        className="px-3.5 py-2 bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg"
                       >
                         Open Official Razorpay QR
                       </a>
@@ -326,9 +326,9 @@ export function DynamicUpiQrScreen({
                   )}
                 </div>
               ) : (
-                <div className="w-full p-6 rounded-2xl bg-red-50 border border-[#B5122A]/30 text-center space-y-3">
-                  <AlertCircle className="w-10 h-10 text-[#B5122A] mx-auto" />
-                  <p className="font-display text-lg font-bold text-[#151515]">
+                <div className="w-full p-6 rounded-2xl bg-red-50 border border-[#1D4ED8]/30 text-center space-y-3">
+                  <AlertCircle className="w-10 h-10 text-[#1D4ED8] mx-auto" />
+                  <p className="font-display text-lg font-bold text-[#0B1530]">
                     {status === 'Expired' ? 'QR Code Expired' : 'Payment Failed'}
                   </p>
                   <p className="text-xs text-red-900 max-w-sm mx-auto">{statusMessage}</p>
@@ -336,7 +336,7 @@ export function DynamicUpiQrScreen({
                     type="button"
                     disabled={retrying}
                     onClick={() => void handleRetry()}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#B5122A] hover:bg-[#790F24] disabled:opacity-60 text-white text-xs font-semibold rounded-lg"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-semibold rounded-lg"
                   >
                     <RefreshCw className={`w-4 h-4 ${retrying ? 'animate-spin' : ''}`} />
                     <span>{retrying ? 'Generating Fresh QR...' : 'Generate Fresh QR Code'}</span>
@@ -346,17 +346,17 @@ export function DynamicUpiQrScreen({
 
               {/* Supported UPI Apps Strip */}
               <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-zinc-600">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F7F7F7] border border-[#E8E8E8] rounded-md">
-                  <Smartphone className="w-3.5 h-3.5 text-[#B5122A]" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F4F8FF] border border-[#DCE7F5] rounded-md">
+                  <Smartphone className="w-3.5 h-3.5 text-[#1D4ED8]" />
                   Google Pay
                 </span>
-                <span className="px-2.5 py-1 bg-[#F7F7F7] border border-[#E8E8E8] rounded-md">
+                <span className="px-2.5 py-1 bg-[#F4F8FF] border border-[#DCE7F5] rounded-md">
                   PhonePe
                 </span>
-                <span className="px-2.5 py-1 bg-[#F7F7F7] border border-[#E8E8E8] rounded-md">
+                <span className="px-2.5 py-1 bg-[#F4F8FF] border border-[#DCE7F5] rounded-md">
                   Paytm
                 </span>
-                <span className="px-2.5 py-1 bg-[#F7F7F7] border border-[#E8E8E8] rounded-md">
+                <span className="px-2.5 py-1 bg-[#F4F8FF] border border-[#DCE7F5] rounded-md">
                   BHIM / Any UPI App
                 </span>
               </div>
@@ -364,13 +364,13 @@ export function DynamicUpiQrScreen({
 
             {/* Live Pending Status & Timer */}
             {(status === 'Pending' || status === 'Finalizing') && (
-              <div className="border border-[#E8E8E8] bg-[#F7F7F7] rounded-xl p-4 space-y-2.5">
+              <div className="border border-[#DCE7F5] bg-[#F4F8FF] rounded-xl p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#151515]">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#B5122A]" />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#0B1530]">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#1D4ED8]" />
                     <span>{statusMessage}</span>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-[#B5122A] tabular-nums shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-[#1D4ED8] tabular-nums shrink-0">
                     <Clock className="w-3.5 h-3.5" />
                     <span>
                       {mins}:{secs}
@@ -391,7 +391,7 @@ export function DynamicUpiQrScreen({
                   type="button"
                   disabled={checkingNow}
                   onClick={() => void checkStatusOnce()}
-                  className="flex-1 py-3 px-4 bg-[#151515] hover:bg-zinc-800 disabled:opacity-60 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2"
+                  className="flex-1 py-3 px-4 bg-[#0B1530] hover:bg-zinc-800 disabled:opacity-60 text-white text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-2"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   <span>{checkingNow ? 'Checking Gateway...' : 'Refresh Payment Status'}</span>
@@ -401,7 +401,7 @@ export function DynamicUpiQrScreen({
                 type="button"
                 disabled={status === 'Finalizing'}
                 onClick={() => void onCancel()}
-                className="py-3 px-5 border border-[#E8E8E8] hover:bg-[#F7F7F7] text-[#151515] text-xs font-semibold rounded-xl transition-colors"
+                className="py-3 px-5 border border-[#DCE7F5] hover:bg-[#F4F8FF] text-[#0B1530] text-xs font-semibold rounded-xl transition-colors"
               >
                 {status === 'Pending' ? 'Cancel & Switch Method' : 'Back to Checkout'}
               </button>

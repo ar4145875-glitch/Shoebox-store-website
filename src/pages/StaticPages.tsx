@@ -32,10 +32,10 @@ export function AboutPage() {
     <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
         <div className="space-y-4">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B5122A]">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1D4ED8]">
             About {settings.storeName}
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#151515]">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#0B1530]">
             Crafted for everyday movement and lasting comfort.
           </h1>
           <p className="text-base text-zinc-600 leading-relaxed">
@@ -44,19 +44,19 @@ export function AboutPage() {
           <div className="pt-2 flex flex-wrap gap-3">
             <Link
               to="/shop"
-              className="px-5 py-2.5 bg-[#B5122A] hover:bg-[#790F24] text-white text-sm font-semibold rounded-lg transition-colors"
+              className="px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-sm font-semibold rounded-lg transition-colors"
             >
               Browse Footwear
             </Link>
             <Link
               to="/shipping"
-              className="px-5 py-2.5 border border-[#E8E8E8] hover:border-[#151515] text-[#151515] text-sm font-semibold rounded-lg transition-colors"
+              className="px-5 py-2.5 border border-[#DCE7F5] hover:border-[#0B1530] text-[#0B1530] text-sm font-semibold rounded-lg transition-colors"
             >
               India-Wide Shipping
             </Link>
           </div>
         </div>
-        <div className="rounded-2xl overflow-hidden border border-[#E8E8E8] aspect-[4/3] bg-[#F7F7F7]">
+        <div className="rounded-2xl overflow-hidden border border-[#DCE7F5] aspect-[4/3] bg-[#F4F8FF]">
           <img
             src={CAMPAIGN_ASSETS.craftsmanship}
             alt="SHOE BOX footwear craftsmanship"
@@ -66,21 +66,21 @@ export function AboutPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 border-t border-[#E8E8E8]">
-        <div className="p-6 bg-[#F7F7F7] rounded-xl border border-[#E8E8E8] space-y-2">
-          <h2 className="font-display text-lg font-bold text-[#151515]">Verified Inventory</h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6 border-t border-[#DCE7F5]">
+        <div className="p-6 bg-[#F4F8FF] rounded-xl border border-[#DCE7F5] space-y-2">
+          <h2 className="font-display text-lg font-bold text-[#0B1530]">Verified Inventory</h2>
           <p className="text-sm text-zinc-600">
             Real-time stock counts per shoe size ensure you only order pairs ready to ship.
           </p>
         </div>
-        <div className="p-6 bg-[#F7F7F7] rounded-xl border border-[#E8E8E8] space-y-2">
-          <h2 className="font-display text-lg font-bold text-[#151515]">Direct Support</h2>
+        <div className="p-6 bg-[#F4F8FF] rounded-xl border border-[#DCE7F5] space-y-2">
+          <h2 className="font-display text-lg font-bold text-[#0B1530]">Direct Support</h2>
           <p className="text-sm text-zinc-600">
             Reach our store team directly on {settings.phone} or {settings.email} for sizing help.
           </p>
         </div>
-        <div className="p-6 bg-[#F7F7F7] rounded-xl border border-[#E8E8E8] space-y-2">
-          <h2 className="font-display text-lg font-bold text-[#151515]">Fair Returns</h2>
+        <div className="p-6 bg-[#F4F8FF] rounded-xl border border-[#DCE7F5] space-y-2">
+          <h2 className="font-display text-lg font-bold text-[#0B1530]">Fair Returns</h2>
           <p className="text-sm text-zinc-600">
             Straightforward 7-day size exchange and return policy with original box packaging.
           </p>
@@ -148,11 +148,11 @@ export function ShippingPage() {
 
   return (
     <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
-      <div className="space-y-2 border-b border-[#E8E8E8] pb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B5122A]">
+      <div className="space-y-2 border-b border-[#DCE7F5] pb-6">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1D4ED8]">
           India-Wide Fulfillment
         </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#151515]">
+        <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#0B1530]">
           India-Wide Shipping Information
         </h1>
         <p className="text-sm text-zinc-600 max-w-2xl">
@@ -161,11 +161,11 @@ export function ShippingPage() {
       </div>
 
       {/* Interactive Indian PIN Code Serviceability Check */}
-      <section className="border border-[#E8E8E8] rounded-2xl p-6 sm:p-8 bg-[#F7F7F7] space-y-4">
+      <section className="border border-[#DCE7F5] rounded-2xl p-6 sm:p-8 bg-[#F4F8FF] space-y-4">
         <div className="flex items-start gap-3">
-          <Truck className="w-5 h-5 text-[#B5122A] shrink-0 mt-0.5" />
+          <Truck className="w-5 h-5 text-[#1D4ED8] shrink-0 mt-0.5" />
           <div>
-            <h2 className="font-display text-lg font-bold text-[#151515]">
+            <h2 className="font-display text-lg font-bold text-[#0B1530]">
               Check Your Indian PIN Code
             </h2>
             <p className="text-xs text-zinc-600 mt-0.5">
@@ -187,12 +187,12 @@ export function ShippingPage() {
             value={pinInput}
             onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
             placeholder="Enter 6-digit PIN code"
-            className="flex-1 px-4 py-2.5 bg-white border border-[#E8E8E8] rounded-lg text-sm tabular-nums focus:outline-none focus:border-[#B5122A]"
+            className="flex-1 px-4 py-2.5 bg-white border border-[#DCE7F5] rounded-lg text-sm tabular-nums focus:outline-none focus:border-[#1D4ED8]"
           />
           <button
             type="submit"
             disabled={checkingPin}
-            className="px-5 py-2.5 bg-[#B5122A] hover:bg-[#790F24] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-colors whitespace-nowrap"
+            className="px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-colors whitespace-nowrap"
           >
             {checkingPin ? 'Checking...' : 'Check PIN'}
           </button>
@@ -219,11 +219,11 @@ export function ShippingPage() {
       </section>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-2.5">
-          <h2 className="font-display text-lg font-bold text-[#151515]">Shipping Fees</h2>
+        <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-2.5">
+          <h2 className="font-display text-lg font-bold text-[#0B1530]">Shipping Fees</h2>
           <p className="text-sm text-zinc-600 leading-relaxed">
             Standard India-wide shipping fee is{' '}
-            <strong className="text-[#151515]">
+            <strong className="text-[#0B1530]">
               {settings.deliveryCharge > 0 ? formatCurrency(settings.deliveryCharge) : 'Free'}
             </strong>
             .
@@ -232,29 +232,29 @@ export function ShippingPage() {
               : ' Active shipping totals are calculated transparently at checkout.'}
           </p>
           {settings.estimatedDispatchNote && (
-            <p className="text-xs text-zinc-600 bg-[#F7F7F7] border border-[#E8E8E8] rounded-lg p-3">
+            <p className="text-xs text-zinc-600 bg-[#F4F8FF] border border-[#DCE7F5] rounded-lg p-3">
               Dispatch note: {settings.estimatedDispatchNote}
             </p>
           )}
         </div>
 
-        <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-2.5">
-          <h2 className="font-display text-lg font-bold text-[#151515] flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#B5122A]" />
+        <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-2.5">
+          <h2 className="font-display text-lg font-bold text-[#0B1530] flex items-center gap-2">
+            <Lock className="w-4 h-4 text-[#1D4ED8]" />
             <span>Prepaid Online Orders Only</span>
           </h2>
           <p className="text-sm text-zinc-600 leading-relaxed">
             SHOE BOX does not offer Cash on Delivery. Orders are confirmed and dispatched only after successful online payment verification via UPI, cards, or netbanking.
           </p>
           <p className="text-xs text-zinc-500 flex items-center gap-1.5 pt-1">
-            <ShieldCheck className="w-4 h-4 text-[#B5122A]" />
+            <ShieldCheck className="w-4 h-4 text-[#1D4ED8]" />
             <span>Every box is inspected and securely packed prior to courier handover.</span>
           </p>
         </div>
       </div>
 
-      <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-[#F7F7F7] space-y-2">
-        <h2 className="font-display text-base font-bold text-[#151515]">Official Store Policy</h2>
+      <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-[#F4F8FF] space-y-2">
+        <h2 className="font-display text-base font-bold text-[#0B1530]">Official Store Policy</h2>
         <p className="text-sm text-zinc-700 leading-relaxed whitespace-pre-line">
           {settings.shippingPolicy}
         </p>
@@ -301,10 +301,10 @@ export function ContactPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-5 space-y-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B5122A]">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1D4ED8]">
               Contact Us
             </p>
-            <h1 className="font-display text-3xl font-bold text-[#151515] mt-1">
+            <h1 className="font-display text-3xl font-bold text-[#0B1530] mt-1">
               Get in touch with {settings.storeName}
             </h1>
             <p className="text-sm text-zinc-600 mt-2">
@@ -312,24 +312,24 @@ export function ContactPage() {
             </p>
           </div>
 
-          <div className="space-y-4 bg-[#F7F7F7] border border-[#E8E8E8] rounded-2xl p-6 text-sm">
+          <div className="space-y-4 bg-[#F4F8FF] border border-[#DCE7F5] rounded-2xl p-6 text-sm">
             <a
               href={`tel:${settings.phone}`}
-              className="flex items-center gap-3 text-[#151515] hover:text-[#B5122A]"
+              className="flex items-center gap-3 text-[#0B1530] hover:text-[#1D4ED8]"
             >
-              <Phone className="w-4 h-4 text-[#B5122A]" />
+              <Phone className="w-4 h-4 text-[#1D4ED8]" />
               <span className="font-semibold tabular-nums">{settings.phone}</span>
             </a>
             <a
               href={`mailto:${settings.email}`}
-              className="flex items-center gap-3 text-[#151515] hover:text-[#B5122A]"
+              className="flex items-center gap-3 text-[#0B1530] hover:text-[#1D4ED8]"
             >
-              <Mail className="w-4 h-4 text-[#B5122A]" />
+              <Mail className="w-4 h-4 text-[#1D4ED8]" />
               <span className="font-semibold">{settings.email}</span>
             </a>
             {settings.businessAddress && (
               <p className="flex items-start gap-3 text-zinc-600">
-                <MapPin className="w-4 h-4 text-[#B5122A] shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
                 <span>{settings.businessAddress}</span>
               </p>
             )}
@@ -340,7 +340,7 @@ export function ContactPage() {
                   href={`https://wa.me/91${whatsappDigits}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#151515] text-white text-xs font-semibold rounded-lg hover:bg-zinc-800 transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0B1530] text-white text-xs font-semibold rounded-lg hover:bg-zinc-800 transition-colors"
                 >
                   <MessageCircle className="w-4 h-4 text-emerald-400" />
                   <span>Chat on WhatsApp</span>
@@ -350,18 +350,18 @@ export function ContactPage() {
                 href={settings.instagramUrl || OFFICIAL_INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#E8E8E8] bg-white hover:border-[#B5122A] text-[#151515] text-xs font-semibold rounded-lg transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#DCE7F5] bg-white hover:border-[#1D4ED8] text-[#0B1530] text-xs font-semibold rounded-lg transition-colors"
               >
-                <Instagram className="w-4 h-4 text-[#B5122A]" />
+                <Instagram className="w-4 h-4 text-[#1D4ED8]" />
                 <span>{settings.instagramHandle || OFFICIAL_INSTAGRAM_HANDLE}</span>
               </a>
               <a
                 href={settings.facebookUrl || OFFICIAL_FACEBOOK_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#E8E8E8] bg-white hover:border-[#151515] text-[#151515] text-xs font-semibold rounded-lg transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#DCE7F5] bg-white hover:border-[#0B1530] text-[#0B1530] text-xs font-semibold rounded-lg transition-colors"
               >
-                <Facebook className="w-4 h-4 text-[#B5122A]" />
+                <Facebook className="w-4 h-4 text-[#1D4ED8]" />
                 <span>{settings.facebookName || OFFICIAL_FACEBOOK_NAME}</span>
               </a>
             </div>
@@ -371,9 +371,9 @@ export function ContactPage() {
         <div className="lg:col-span-7">
           <form
             onSubmit={handleSubmit}
-            className="border border-[#E8E8E8] rounded-2xl p-6 sm:p-8 bg-white space-y-4"
+            className="border border-[#DCE7F5] rounded-2xl p-6 sm:p-8 bg-white space-y-4"
           >
-            <h2 className="font-display text-xl font-bold text-[#151515]">
+            <h2 className="font-display text-xl font-bold text-[#0B1530]">
               Send a Message
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -387,7 +387,7 @@ export function ContactPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
                 />
               </div>
               <div>
@@ -400,7 +400,7 @@ export function ContactPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
                 />
               </div>
             </div>
@@ -414,7 +414,7 @@ export function ContactPage() {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
                 />
               </div>
               <div>
@@ -427,7 +427,7 @@ export function ContactPage() {
                   required
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
                 />
               </div>
             </div>
@@ -441,13 +441,13 @@ export function ContactPage() {
                 required
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm focus:outline-none focus:border-[#B5122A]"
+                className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
               />
             </div>
             <button
               type="submit"
               disabled={submitting}
-              className="px-6 py-3 bg-[#B5122A] hover:bg-[#790F24] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+              className="px-6 py-3 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
             >
               {submitting ? 'Sending...' : 'Send Message'}
             </button>
@@ -489,18 +489,18 @@ export function FaqPage() {
   return (
     <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B5122A]">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1D4ED8]">
           Help Center
         </p>
-        <h1 className="font-display text-3xl font-bold text-[#151515] mt-1">
+        <h1 className="font-display text-3xl font-bold text-[#0B1530] mt-1">
           Frequently Asked Questions
         </h1>
       </div>
 
-      <div className="divide-y divide-[#E8E8E8] border border-[#E8E8E8] rounded-2xl bg-white">
+      <div className="divide-y divide-[#DCE7F5] border border-[#DCE7F5] rounded-2xl bg-white">
         {faqs.map((item) => (
           <details key={item.q} className="group p-6">
-            <summary className="font-display text-base font-semibold text-[#151515] cursor-pointer list-none flex items-center justify-between gap-4">
+            <summary className="font-display text-base font-semibold text-[#0B1530] cursor-pointer list-none flex items-center justify-between gap-4">
               <span>{item.q}</span>
               <span className="text-zinc-400 group-open:rotate-45 transition-transform text-xl leading-none">
                 +
@@ -542,14 +542,14 @@ export function PolicyPage() {
   return (
     <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B5122A]">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1D4ED8]">
           {settings.storeName} Store Policies
         </p>
-        <h1 className="font-display text-3xl font-bold text-[#151515] mt-1">
+        <h1 className="font-display text-3xl font-bold text-[#0B1530] mt-1">
           {selected.title}
         </h1>
       </div>
-      <div className="border border-[#E8E8E8] rounded-2xl p-8 bg-[#F7F7F7] text-sm text-zinc-700 leading-relaxed whitespace-pre-line">
+      <div className="border border-[#DCE7F5] rounded-2xl p-8 bg-[#F4F8FF] text-sm text-zinc-700 leading-relaxed whitespace-pre-line">
         {selected.body}
       </div>
       <div className="text-xs text-zinc-500">
@@ -562,8 +562,8 @@ export function PolicyPage() {
 export function NotFoundPage() {
   return (
     <main className="max-w-2xl mx-auto px-4 py-20 text-center space-y-5">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B5122A]">404 · Page Not Found</p>
-      <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#151515]">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1D4ED8]">404 · Page Not Found</p>
+      <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#0B1530]">
         This page could not be found
       </h1>
       <p className="text-sm text-zinc-600 max-w-md mx-auto">
@@ -572,13 +572,13 @@ export function NotFoundPage() {
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
         <Link
           to="/"
-          className="px-5 py-2.5 bg-[#B5122A] hover:bg-[#790F24] text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-colors"
+          className="px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-bold uppercase tracking-wider rounded-lg transition-colors"
         >
           Back to Home
         </Link>
         <Link
           to="/shop"
-          className="inline-flex items-center gap-1.5 px-5 py-2.5 border border-[#E8E8E8] hover:border-[#151515] text-[#151515] text-xs font-semibold rounded-lg transition-colors"
+          className="inline-flex items-center gap-1.5 px-5 py-2.5 border border-[#DCE7F5] hover:border-[#0B1530] text-[#0B1530] text-xs font-semibold rounded-lg transition-colors"
         >
           <span>Shop Collection</span>
           <ArrowRight className="w-3.5 h-3.5" />

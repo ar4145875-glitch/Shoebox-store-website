@@ -127,7 +127,7 @@ export function AdminSalesReportsPanel({
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#151515]">
+          <h2 className="font-display text-xl font-bold text-[#0B1530]">
             Sales Reports &amp; Store Analytics
           </h2>
           <p className="text-xs text-zinc-500">
@@ -139,7 +139,7 @@ export function AdminSalesReportsPanel({
           type="button"
           onClick={handleDownloadCsv}
           disabled={orders.length === 0}
-          className="inline-flex items-center gap-2 px-4 py-2 border border-[#E8E8E8] bg-white hover:bg-[#F7F7F7] disabled:opacity-50 text-xs font-semibold rounded-lg self-start"
+          className="inline-flex items-center gap-2 px-4 py-2 border border-[#DCE7F5] bg-white hover:bg-[#F4F8FF] disabled:opacity-50 text-xs font-semibold rounded-lg self-start"
         >
           <Download className="w-4 h-4" />
           <span>Download Sales CSV</span>
@@ -148,32 +148,32 @@ export function AdminSalesReportsPanel({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="border border-[#E8E8E8] rounded-2xl p-5 bg-white">
+        <div className="border border-[#DCE7F5] rounded-2xl p-5 bg-white">
           <p className="text-xs text-zinc-500">Net Merchandise Revenue</p>
-          <p className="font-display text-2xl font-bold tabular-nums text-[#151515] mt-1">
+          <p className="font-display text-2xl font-bold tabular-nums text-[#0B1530] mt-1">
             {formatCurrency(analytics.grossRevenue)}
           </p>
           <p className="text-[11px] text-zinc-400 mt-1">Excludes cancelled orders</p>
         </div>
-        <div className="border border-[#E8E8E8] rounded-2xl p-5 bg-white">
+        <div className="border border-[#DCE7F5] rounded-2xl p-5 bg-white">
           <p className="text-xs text-zinc-500">Average Order Value</p>
-          <p className="font-display text-2xl font-bold tabular-nums text-[#151515] mt-1">
+          <p className="font-display text-2xl font-bold tabular-nums text-[#0B1530] mt-1">
             {formatCurrency(analytics.avgOrderValue)}
           </p>
           <p className="text-[11px] text-zinc-400 mt-1">
             Across {analytics.activeCount} active orders
           </p>
         </div>
-        <div className="border border-[#E8E8E8] rounded-2xl p-5 bg-white">
+        <div className="border border-[#DCE7F5] rounded-2xl p-5 bg-white">
           <p className="text-xs text-zinc-500">Footwear Units Ordered</p>
-          <p className="font-display text-2xl font-bold tabular-nums text-[#151515] mt-1">
+          <p className="font-display text-2xl font-bold tabular-nums text-[#0B1530] mt-1">
             {analytics.totalUnits}
           </p>
           <p className="text-[11px] text-zinc-400 mt-1">Total pairs sold</p>
         </div>
-        <div className="border border-[#E8E8E8] rounded-2xl p-5 bg-white">
+        <div className="border border-[#DCE7F5] rounded-2xl p-5 bg-white">
           <p className="text-xs text-zinc-500">Delivery Completion</p>
-          <p className="font-display text-2xl font-bold tabular-nums text-[#B5122A] mt-1">
+          <p className="font-display text-2xl font-bold tabular-nums text-[#1D4ED8] mt-1">
             {analytics.deliveryRate}%
           </p>
           <p className="text-[11px] text-zinc-400 mt-1">Delivered / Total orders</p>
@@ -182,8 +182,8 @@ export function AdminSalesReportsPanel({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Category Breakdown */}
-        <div className="lg:col-span-6 border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-4">
-          <h3 className="font-display text-base font-bold text-[#151515]">
+        <div className="lg:col-span-6 border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-4">
+          <h3 className="font-display text-base font-bold text-[#0B1530]">
             Revenue by Footwear Category
           </h3>
           {analytics.categoriesSorted.length === 0 ? (
@@ -200,17 +200,17 @@ export function AdminSalesReportsPanel({
                 return (
                   <div key={cat.name} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-[#151515]">{cat.name}</span>
+                      <span className="font-semibold text-[#0B1530]">{cat.name}</span>
                       <span className="tabular-nums text-zinc-600">
                         {cat.units} pair(s) ·{' '}
-                        <strong className="text-[#151515]">
+                        <strong className="text-[#0B1530]">
                           {formatCurrency(cat.revenue)}
                         </strong>
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#F7F7F7] overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#F4F8FF] overflow-hidden">
                       <div
-                        className="h-full bg-[#B5122A] rounded-full"
+                        className="h-full bg-[#1D4ED8] rounded-full"
                         style={{ width: `${widthPct}%` }}
                       />
                     </div>
@@ -222,18 +222,18 @@ export function AdminSalesReportsPanel({
         </div>
 
         {/* Order Status Breakdown */}
-        <div className="lg:col-span-6 border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-4">
-          <h3 className="font-display text-base font-bold text-[#151515]">
+        <div className="lg:col-span-6 border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-4">
+          <h3 className="font-display text-base font-bold text-[#0B1530]">
             Order Pipeline Summary
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {analytics.statusCounts.map((item) => (
               <div
                 key={item.status}
-                className="p-3.5 rounded-xl bg-[#F7F7F7] border border-[#E8E8E8]"
+                className="p-3.5 rounded-xl bg-[#F4F8FF] border border-[#DCE7F5]"
               >
                 <p className="text-xs text-zinc-500">{item.status}</p>
-                <p className="font-display text-xl font-bold tabular-nums text-[#151515] mt-0.5">
+                <p className="font-display text-xl font-bold tabular-nums text-[#0B1530] mt-0.5">
                   {item.count}
                 </p>
               </div>
@@ -243,9 +243,9 @@ export function AdminSalesReportsPanel({
       </div>
 
       {/* Top Selling Products */}
-      <div className="border border-[#E8E8E8] rounded-2xl bg-white overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E8E8E8]">
-          <h3 className="font-display text-base font-bold text-[#151515]">
+      <div className="border border-[#DCE7F5] rounded-2xl bg-white overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#DCE7F5]">
+          <h3 className="font-display text-base font-bold text-[#0B1530]">
             Top Selling Footwear
           </h3>
         </div>
@@ -256,7 +256,7 @@ export function AdminSalesReportsPanel({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F7F7] border-b border-[#E8E8E8] text-zinc-600 font-semibold">
+              <thead className="bg-[#F4F8FF] border-b border-[#DCE7F5] text-zinc-600 font-semibold">
                 <tr>
                   <th className="py-3 px-4">Product</th>
                   <th className="py-3 px-4">SKU</th>
@@ -264,10 +264,10 @@ export function AdminSalesReportsPanel({
                   <th className="py-3 px-4 text-right">Merchandise Revenue</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8E8E8]">
+              <tbody className="divide-y divide-[#DCE7F5]">
                 {analytics.topProducts.map((item) => (
                   <tr key={item.sku}>
-                    <td className="py-3 px-4 font-semibold text-[#151515]">{item.name}</td>
+                    <td className="py-3 px-4 font-semibold text-[#0B1530]">{item.name}</td>
                     <td className="py-3 px-4 font-mono text-zinc-500">{item.sku}</td>
                     <td className="py-3 px-4 tabular-nums">{item.units}</td>
                     <td className="py-3 px-4 text-right font-semibold tabular-nums">

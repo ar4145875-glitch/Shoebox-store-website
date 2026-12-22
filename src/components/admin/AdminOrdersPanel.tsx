@@ -120,7 +120,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#151515]">
+          <h2 className="font-display text-xl font-bold text-[#0B1530]">
             Order Management ({orders.length})
           </h2>
           <p className="text-xs text-zinc-500">
@@ -135,7 +135,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Order #, customer, mobile..."
-            className="w-full pl-9 pr-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white"
+            className="w-full pl-9 pr-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white"
           />
         </div>
       </div>
@@ -148,8 +148,8 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
             onClick={() => setStatusFilter(st)}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
               statusFilter === st
-                ? 'bg-[#151515] text-white border-[#151515]'
-                : 'bg-white text-zinc-700 border-[#E8E8E8]'
+                ? 'bg-[#0B1530] text-white border-[#0B1530]'
+                : 'bg-white text-zinc-700 border-[#DCE7F5]'
             }`}
           >
             {st}
@@ -158,13 +158,13 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
       </div>
 
       {filteredOrders.length === 0 ? (
-        <div className="border border-[#E8E8E8] rounded-2xl p-10 text-center bg-[#F7F7F7] text-sm text-zinc-600 no-print">
+        <div className="border border-[#DCE7F5] rounded-2xl p-10 text-center bg-[#F4F8FF] text-sm text-zinc-600 no-print">
           No orders match the current filter.
         </div>
       ) : (
-        <div className="overflow-x-auto border border-[#E8E8E8] rounded-2xl bg-white no-print">
+        <div className="overflow-x-auto border border-[#DCE7F5] rounded-2xl bg-white no-print">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F7F7F7] border-b border-[#E8E8E8] text-zinc-600 font-semibold">
+            <thead className="bg-[#F4F8FF] border-b border-[#DCE7F5] text-zinc-600 font-semibold">
               <tr>
                 <th className="py-3 px-4">Order #</th>
                 <th className="py-3 px-4">Customer</th>
@@ -175,14 +175,14 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                 <th className="py-3 px-4 text-right">Details</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8E8E8]">
+            <tbody className="divide-y divide-[#DCE7F5]">
               {filteredOrders.map((o) => (
-                <tr key={o.id} className="hover:bg-[#F7F7F7]">
-                  <td className="py-3 px-4 font-mono font-semibold text-[#151515]">
+                <tr key={o.id} className="hover:bg-[#F4F8FF]">
+                  <td className="py-3 px-4 font-mono font-semibold text-[#0B1530]">
                     {o.orderNumber}
                   </td>
                   <td className="py-3 px-4">
-                    <p className="font-semibold text-[#151515]">{o.customerName}</p>
+                    <p className="font-semibold text-[#0B1530]">{o.customerName}</p>
                     <p className="text-zinc-500 tabular-nums">{o.mobile}</p>
                   </td>
                   <td className="py-3 px-4 text-zinc-700">
@@ -200,15 +200,15 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                       {o.paymentStatus}
                     </span>
                   </td>
-                  <td className="py-3 px-4 font-semibold tabular-nums text-[#151515]">
+                  <td className="py-3 px-4 font-semibold tabular-nums text-[#0B1530]">
                     {formatCurrency(o.totalAmount)}
                   </td>
-                  <td className="py-3 px-4 font-semibold text-[#B5122A]">{o.status}</td>
+                  <td className="py-3 px-4 font-semibold text-[#1D4ED8]">{o.status}</td>
                   <td className="py-3 px-4 text-right">
                     <button
                       type="button"
                       onClick={() => openOrder(o)}
-                      className="px-3 py-1.5 bg-[#151515] hover:bg-[#B5122A] text-white font-semibold rounded-lg transition-colors"
+                      className="px-3 py-1.5 bg-[#0B1530] hover:bg-[#1D4ED8] text-white font-semibold rounded-lg transition-colors"
                     >
                       Manage / Invoice
                     </button>
@@ -229,12 +229,12 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
           className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
         >
           <div className="bg-white rounded-2xl max-w-3xl w-full p-6 sm:p-8 space-y-6 my-8 shadow-2xl">
-            <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#E8E8E8]">
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#DCE7F5]">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-[#B5122A]">
+                <p className="text-xs font-bold uppercase tracking-wide text-[#1D4ED8]">
                   {settings.storeName} · Tax / Retail Invoice
                 </p>
-                <h3 className="font-display text-2xl font-bold text-[#151515] mt-0.5">
+                <h3 className="font-display text-2xl font-bold text-[#0B1530] mt-0.5">
                   Order #{selectedOrder.orderNumber}
                 </h3>
                 <p className="text-xs text-zinc-500 mt-1">
@@ -245,7 +245,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                 <button
                   type="button"
                   onClick={handlePrintInvoice}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-xs font-semibold hover:bg-[#F7F7F7]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-xs font-semibold hover:bg-[#F4F8FF]"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Print Invoice</span>
@@ -254,7 +254,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                   type="button"
                   onClick={() => setSelectedOrder(null)}
                   aria-label="Close order details"
-                  className="p-2 text-zinc-500 hover:text-[#151515]"
+                  className="p-2 text-zinc-500 hover:text-[#0B1530]"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -264,7 +264,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
               <div>
                 <p className="text-xs font-semibold text-zinc-500 uppercase">Customer</p>
-                <p className="font-semibold text-[#151515] mt-1">{selectedOrder.customerName}</p>
+                <p className="font-semibold text-[#0B1530] mt-1">{selectedOrder.customerName}</p>
                 <p className="text-zinc-700">{selectedOrder.deliveryAddress}</p>
                 <p className="text-zinc-700">
                   {[selectedOrder.city, selectedOrder.district, selectedOrder.state]
@@ -279,7 +279,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
               <div className="space-y-1">
                 <p className="text-xs font-semibold text-zinc-500 uppercase">Order Summary</p>
                 <p className="mt-1">
-                  Status: <strong className="text-[#B5122A]">{selectedOrder.status}</strong>
+                  Status: <strong className="text-[#1D4ED8]">{selectedOrder.status}</strong>
                 </p>
                 <p>
                   Payment:{' '}
@@ -303,22 +303,22 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                   <button
                     type="button"
                     onClick={() => handleVerifyReceipt(selectedOrder)}
-                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#B5122A] hover:underline no-print"
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline no-print"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Verify Gateway Receipt</span>
                   </button>
                 )}
                 {receiptVerifyState && (
-                  <p className="text-xs text-zinc-700 bg-[#F7F7F7] px-2.5 py-1.5 rounded border border-[#E8E8E8]">
+                  <p className="text-xs text-zinc-700 bg-[#F4F8FF] px-2.5 py-1.5 rounded border border-[#DCE7F5]">
                     {receiptVerifyState}
                   </p>
                 )}
               </div>
             </div>
 
-            <table className="w-full text-left text-xs border border-[#E8E8E8] rounded-lg overflow-hidden">
-              <thead className="bg-[#F7F7F7] border-b border-[#E8E8E8]">
+            <table className="w-full text-left text-xs border border-[#DCE7F5] rounded-lg overflow-hidden">
+              <thead className="bg-[#F4F8FF] border-b border-[#DCE7F5]">
                 <tr>
                   <th className="py-2.5 px-3">Item</th>
                   <th className="py-2.5 px-3">Size / Colour</th>
@@ -326,10 +326,10 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                   <th className="py-2.5 px-3 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8E8E8]">
+              <tbody className="divide-y divide-[#DCE7F5]">
                 {selectedOrder.items.map((item, idx) => (
                   <tr key={idx}>
-                    <td className="py-2.5 px-3 font-medium text-[#151515]">
+                    <td className="py-2.5 px-3 font-medium text-[#0B1530]">
                       {item.name} ({item.sku})
                     </td>
                     <td className="py-2.5 px-3 text-zinc-600">
@@ -364,7 +364,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                     {formatCurrency(selectedOrder.deliveryCharge)}
                   </span>
                 </div>
-                <div className="flex justify-between font-bold text-[#151515] pt-1 border-t border-[#E8E8E8]">
+                <div className="flex justify-between font-bold text-[#0B1530] pt-1 border-t border-[#DCE7F5]">
                   <span>Total</span>
                   <span className="tabular-nums">
                     {formatCurrency(selectedOrder.totalAmount)}
@@ -374,7 +374,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
             </div>
 
             {/* Admin Actions (hidden when printing invoice) */}
-            <div className="pt-4 border-t border-[#E8E8E8] space-y-4 no-print">
+            <div className="pt-4 border-t border-[#DCE7F5] space-y-4 no-print">
               <div>
                 <label
                   htmlFor="ord-track"
@@ -388,7 +388,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                   value={trackingNote}
                   onChange={(e) => setTrackingNote(e.target.value)}
                   placeholder="e.g. Dispatched via BlueDart AWB #12345"
-                  className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+                  className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
                 />
               </div>
 
@@ -408,7 +408,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                     type="button"
                     disabled={updating}
                     onClick={() => handleStatusChange(selectedOrder, 'Processing')}
-                    className="px-4 py-2 bg-[#151515] hover:bg-zinc-800 text-white text-xs font-semibold rounded-lg"
+                    className="px-4 py-2 bg-[#0B1530] hover:bg-zinc-800 text-white text-xs font-semibold rounded-lg"
                   >
                     Mark Processing
                   </button>
@@ -420,7 +420,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                       type="button"
                       disabled={updating}
                       onClick={() => handleStatusChange(selectedOrder, 'Shipped')}
-                      className="px-4 py-2 bg-[#151515] hover:bg-zinc-800 text-white text-xs font-semibold rounded-lg"
+                      className="px-4 py-2 bg-[#0B1530] hover:bg-zinc-800 text-white text-xs font-semibold rounded-lg"
                     >
                       Mark Shipped
                     </button>
@@ -431,7 +431,7 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
                       type="button"
                       disabled={updating}
                       onClick={() => handleStatusChange(selectedOrder, 'Delivered')}
-                      className="px-4 py-2 bg-[#B5122A] hover:bg-[#790F24] text-white text-xs font-semibold rounded-lg"
+                      className="px-4 py-2 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-semibold rounded-lg"
                     >
                       Mark Delivered
                     </button>

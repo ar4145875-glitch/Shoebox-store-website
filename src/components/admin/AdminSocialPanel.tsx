@@ -175,7 +175,7 @@ export function AdminSocialPanel() {
     <form onSubmit={handleSave} className="space-y-8 max-w-5xl">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#151515]">
+          <h2 className="font-display text-xl font-bold text-[#0B1530]">
             Official Social Media &amp; Instagram Gallery
           </h2>
           <p className="text-xs text-zinc-500">
@@ -187,7 +187,7 @@ export function AdminSocialPanel() {
           <button
             type="button"
             onClick={handleRestoreDefaults}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#E8E8E8] bg-white hover:bg-[#F7F7F7] text-xs font-semibold rounded-lg"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#DCE7F5] bg-white hover:bg-[#F4F8FF] text-xs font-semibold rounded-lg"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Restore Defaults</span>
@@ -196,7 +196,7 @@ export function AdminSocialPanel() {
             type="button"
             onClick={handleAddPost}
             disabled={gallery.length >= 12}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#151515] hover:bg-[#B5122A] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0B1530] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Post ({gallery.length}/12)</span>
@@ -205,9 +205,9 @@ export function AdminSocialPanel() {
       </div>
 
       {/* Official Handles & Section Copy */}
-      <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-5">
-        <h3 className="font-display text-base font-bold text-[#151515] flex items-center gap-2">
-          <Instagram className="w-4 h-4 text-[#B5122A]" />
+      <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-5">
+        <h3 className="font-display text-base font-bold text-[#0B1530] flex items-center gap-2">
+          <Instagram className="w-4 h-4 text-[#1D4ED8]" />
           <span>Official Brand Social Profiles</span>
         </h3>
 
@@ -224,7 +224,7 @@ export function AdminSocialPanel() {
                 setSocialSettings({ ...socialSettings, instagramHandle: e.target.value })
               }
               placeholder="@shoe_box_kupwara"
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
           <div>
@@ -238,7 +238,7 @@ export function AdminSocialPanel() {
               onChange={(e) =>
                 setSocialSettings({ ...socialSettings, instagramUrl: e.target.value })
               }
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
           <div>
@@ -253,7 +253,7 @@ export function AdminSocialPanel() {
                 setSocialSettings({ ...socialSettings, facebookName: e.target.value })
               }
               placeholder="Shoeboxkupwara"
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
           <div>
@@ -267,7 +267,7 @@ export function AdminSocialPanel() {
               onChange={(e) =>
                 setSocialSettings({ ...socialSettings, facebookUrl: e.target.value })
               }
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
           <div className="sm:col-span-2">
@@ -281,12 +281,12 @@ export function AdminSocialPanel() {
               onChange={(e) =>
                 setSocialSettings({ ...socialSettings, whatsappNumber: e.target.value })
               }
-              className="w-full max-w-sm px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm tabular-nums"
+              className="w-full max-w-sm px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm tabular-nums"
             />
           </div>
         </div>
 
-        <div className="pt-4 border-t border-[#E8E8E8] grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="pt-4 border-t border-[#DCE7F5] grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-zinc-700 mb-1">
               Homepage Section Headline
@@ -298,7 +298,7 @@ export function AdminSocialPanel() {
               onChange={(e) =>
                 setSectionCopy({ ...sectionCopy, socialSectionHeadline: e.target.value })
               }
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm font-semibold"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm font-semibold"
             />
           </div>
           <div>
@@ -312,7 +312,7 @@ export function AdminSocialPanel() {
               onChange={(e) =>
                 setSectionCopy({ ...sectionCopy, socialSectionCtaLabel: e.target.value })
               }
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
           <div className="sm:col-span-2">
@@ -326,7 +326,7 @@ export function AdminSocialPanel() {
               onChange={(e) =>
                 setSectionCopy({ ...sectionCopy, socialSectionSubheading: e.target.value })
               }
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
         </div>
@@ -337,10 +337,10 @@ export function AdminSocialPanel() {
         {gallery.map((post, idx) => (
           <div
             key={post.id}
-            className="border border-[#E8E8E8] rounded-2xl p-5 bg-white space-y-4"
+            className="border border-[#DCE7F5] rounded-2xl p-5 bg-white space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-[#E8E8E8] pb-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#B5122A]">
+            <div className="flex items-center justify-between border-b border-[#DCE7F5] pb-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                 Instagram Post #{idx + 1}
               </p>
               <div className="flex items-center gap-1.5">
@@ -349,7 +349,7 @@ export function AdminSocialPanel() {
                   onClick={() => movePost(idx, -1)}
                   disabled={idx === 0}
                   aria-label="Move post up"
-                  className="p-1.5 border border-[#E8E8E8] rounded-lg text-zinc-600 hover:text-[#151515] disabled:opacity-30"
+                  className="p-1.5 border border-[#DCE7F5] rounded-lg text-zinc-600 hover:text-[#0B1530] disabled:opacity-30"
                 >
                   <ArrowUp className="w-3.5 h-3.5" />
                 </button>
@@ -358,7 +358,7 @@ export function AdminSocialPanel() {
                   onClick={() => movePost(idx, 1)}
                   disabled={idx === gallery.length - 1}
                   aria-label="Move post down"
-                  className="p-1.5 border border-[#E8E8E8] rounded-lg text-zinc-600 hover:text-[#151515] disabled:opacity-30"
+                  className="p-1.5 border border-[#DCE7F5] rounded-lg text-zinc-600 hover:text-[#0B1530] disabled:opacity-30"
                 >
                   <ArrowDown className="w-3.5 h-3.5" />
                 </button>
@@ -366,7 +366,7 @@ export function AdminSocialPanel() {
                   type="button"
                   onClick={() => handleRemovePost(idx)}
                   aria-label={`Remove post ${idx + 1}`}
-                  className="p-1.5 border border-[#E8E8E8] rounded-lg text-zinc-400 hover:text-red-600"
+                  className="p-1.5 border border-[#DCE7F5] rounded-lg text-zinc-400 hover:text-red-600"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -375,7 +375,7 @@ export function AdminSocialPanel() {
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-3 space-y-2">
-                <div className="aspect-[4/5] rounded-xl overflow-hidden bg-[#F7F7F7] border border-[#E8E8E8]">
+                <div className="aspect-[4/5] rounded-xl overflow-hidden bg-[#F4F8FF] border border-[#DCE7F5]">
                   {post.mediaType === 'video' ? (
                     <video
                       src={post.mediaUrl}
@@ -393,7 +393,7 @@ export function AdminSocialPanel() {
                     />
                   )}
                 </div>
-                <label className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 bg-[#F7F7F7] hover:bg-[#E8E8E8] text-xs font-semibold rounded-lg cursor-pointer transition-colors">
+                <label className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 bg-[#F4F8FF] hover:bg-[#DCE7F5] text-xs font-semibold rounded-lg cursor-pointer transition-colors">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{uploadingIdx === idx ? 'Uploading...' : 'Upload Photo'}</span>
                   <input
@@ -417,7 +417,7 @@ export function AdminSocialPanel() {
                         mediaType: e.target.value as 'image' | 'video',
                       })
                     }
-                    className="w-full px-3 py-2 border border-[#E8E8E8] rounded-lg text-xs bg-white"
+                    className="w-full px-3 py-2 border border-[#DCE7F5] rounded-lg text-xs bg-white"
                   >
                     <option value="image">Image</option>
                     <option value="video">Video (MP4 URL)</option>
@@ -433,14 +433,14 @@ export function AdminSocialPanel() {
                       required
                       value={post.postUrl}
                       onChange={(e) => updatePost(idx, { postUrl: e.target.value })}
-                      className="flex-1 px-3 py-2 border border-[#E8E8E8] rounded-lg text-xs"
+                      className="flex-1 px-3 py-2 border border-[#DCE7F5] rounded-lg text-xs"
                     />
                     <a
                       href={post.postUrl || OFFICIAL_INSTAGRAM_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label="Open Instagram link"
-                      className="p-2 border border-[#E8E8E8] rounded-lg text-zinc-600 hover:text-[#B5122A]"
+                      className="p-2 border border-[#DCE7F5] rounded-lg text-zinc-600 hover:text-[#1D4ED8]"
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
@@ -455,7 +455,7 @@ export function AdminSocialPanel() {
                     required
                     value={post.mediaUrl}
                     onChange={(e) => updatePost(idx, { mediaUrl: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#E8E8E8] rounded-lg text-xs"
+                    className="w-full px-3 py-2 border border-[#DCE7F5] rounded-lg text-xs"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -467,7 +467,7 @@ export function AdminSocialPanel() {
                     required
                     value={post.caption}
                     onChange={(e) => updatePost(idx, { caption: e.target.value })}
-                    className="w-full px-3 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#DCE7F5] rounded-lg text-sm"
                   />
                 </div>
               </div>
@@ -479,7 +479,7 @@ export function AdminSocialPanel() {
       <button
         type="submit"
         disabled={saving}
-        className="px-6 py-3 bg-[#B5122A] hover:bg-[#790F24] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+        className="px-6 py-3 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
       >
         {saving ? 'Publishing Social Settings...' : 'Save & Publish Social Gallery'}
       </button>

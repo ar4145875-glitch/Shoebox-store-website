@@ -44,34 +44,44 @@ export function Footer() {
     : undefined;
 
   return (
-    <footer className="bg-[#151515] text-zinc-300 border-t border-zinc-800 pb-20 md:pb-0 no-print">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-zinc-800">
+    <footer className="relative overflow-hidden bg-gradient-to-br from-[#060C1E] via-[#0B1530] to-[#122B68] text-sky-100/85 border-t border-sky-400/20 pb-20 md:pb-0 no-print">
+      {/* Subtle Ambient Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full bg-sky-400/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-0 left-0 w-80 h-80 rounded-full bg-blue-600/15 blur-3xl"
+      />
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-sky-200/15">
           <div className="space-y-4">
-            <div className="inline-block bg-white px-3 py-1.5 rounded-lg">
+            <div className="inline-block bg-white px-3 py-1.5 rounded-xl shadow-lg shadow-blue-950/40">
               <BrandLogo logoUrl={settings.logoUrl} storeName={settings.storeName} size="sm" />
             </div>
-            <p className="text-sm text-zinc-400 leading-relaxed max-w-xs">
+            <p className="text-sm text-sky-100/75 leading-relaxed max-w-xs">
               Every Step. Your Style. Curated footwear across Men&apos;s, Women&apos;s, Kids&apos;, Sports, Boots, and Sneakers with verified online checkout across India.
             </p>
             <div className="space-y-2 text-sm">
               <a
                 href={`tel:${settings.phone}`}
-                className="flex items-center gap-2 text-zinc-300 hover:text-white transition-colors"
+                className="flex items-center gap-2 text-sky-50 hover:text-[#7DD3FC] transition-colors"
               >
-                <Phone className="w-4 h-4 text-[#B5122A]" />
+                <Phone className="w-4 h-4 text-[#38BDF8]" />
                 <span className="tabular-nums">{settings.phone}</span>
               </a>
               <a
                 href={`mailto:${settings.email}`}
-                className="flex items-center gap-2 text-zinc-300 hover:text-white transition-colors"
+                className="flex items-center gap-2 text-sky-50 hover:text-[#7DD3FC] transition-colors"
               >
-                <Mail className="w-4 h-4 text-[#B5122A]" />
+                <Mail className="w-4 h-4 text-[#38BDF8]" />
                 <span>{settings.email}</span>
               </a>
               {settings.businessAddress && (
-                <p className="flex items-start gap-2 text-zinc-400 text-xs">
-                  <MapPin className="w-4 h-4 text-[#B5122A] shrink-0 mt-0.5" />
+                <p className="flex items-start gap-2 text-sky-100/70 text-xs">
+                  <MapPin className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
                   <span>{settings.businessAddress}</span>
                 </p>
               )}
@@ -83,9 +93,9 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`SHOE BOX Instagram ${settings.instagramHandle || OFFICIAL_INSTAGRAM_HANDLE}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-200 hover:text-white hover:border-[#B5122A] transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg glass-navy text-xs font-medium text-sky-50 hover:border-sky-300/60 transition-colors"
               >
-                <Instagram className="w-4 h-4 text-[#B5122A]" />
+                <Instagram className="w-4 h-4 text-[#38BDF8]" />
                 <span>{settings.instagramHandle || OFFICIAL_INSTAGRAM_HANDLE}</span>
               </a>
               <a
@@ -93,105 +103,65 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`SHOE BOX Facebook ${settings.facebookName || OFFICIAL_FACEBOOK_NAME}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-200 hover:text-white hover:border-[#B5122A] transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg glass-navy text-xs font-medium text-sky-50 hover:border-sky-300/60 transition-colors"
               >
-                <Facebook className="w-4 h-4 text-zinc-300" />
+                <Facebook className="w-4 h-4 text-[#7DD3FC]" />
                 <span>{settings.facebookName || OFFICIAL_FACEBOOK_NAME}</span>
               </a>
             </div>
           </div>
 
           <div>
-            <h3 className="font-display text-sm font-semibold text-white mb-4">
+            <h3 className="font-display text-sm font-bold text-white mb-4 tracking-wide">
               Shop Footwear
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link to="/shop" className="hover:text-white transition-colors">
-                  All Footwear
-                </Link>
-              </li>
-              <li>
-                <Link to="/shop?category=mens-shoes" className="hover:text-white transition-colors">
-                  Shop Men
-                </Link>
-              </li>
-              <li>
-                <Link to="/shop?category=womens-shoes" className="hover:text-white transition-colors">
-                  Shop Women
-                </Link>
-              </li>
-              <li>
-                <Link to="/shop?category=kids-shoes" className="hover:text-white transition-colors">
-                  Shop Kids
-                </Link>
-              </li>
-              <li>
-                <Link to="/shop?category=sports-shoes" className="hover:text-white transition-colors">
-                  Sports Shoes
-                </Link>
-              </li>
-              <li>
-                <Link to="/shop?category=boots" className="hover:text-white transition-colors">
-                  Boots
-                </Link>
-              </li>
-              <li>
-                <Link to="/shop?category=sneakers" className="hover:text-white transition-colors">
-                  Sneakers
-                </Link>
-              </li>
+              {[
+                { to: '/shop', label: 'All Footwear' },
+                { to: '/shop?category=mens-shoes', label: 'Shop Men' },
+                { to: '/shop?category=womens-shoes', label: 'Shop Women' },
+                { to: '/shop?category=kids-shoes', label: 'Shop Kids' },
+                { to: '/shop?category=sports-shoes', label: 'Sports Shoes' },
+                { to: '/shop?category=boots', label: 'Boots' },
+                { to: '/shop?category=sneakers', label: 'Sneakers' },
+              ].map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to} className="hover:text-[#7DD3FC] transition-colors">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div>
-            <h3 className="font-display text-sm font-semibold text-white mb-4">
+            <h3 className="font-display text-sm font-bold text-white mb-4 tracking-wide">
               Shipping &amp; Support
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link to="/shipping" className="hover:text-white transition-colors">
-                  India-Wide Shipping
-                </Link>
-              </li>
-              <li>
-                <Link to="/about" className="hover:text-white transition-colors">
-                  About SHOE BOX
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="hover:text-white transition-colors">
-                  Contact Support
-                </Link>
-              </li>
-              <li>
-                <Link to="/faq" className="hover:text-white transition-colors">
-                  FAQ
-                </Link>
-              </li>
-              <li>
-                <Link to="/policies/returns" className="hover:text-white transition-colors">
-                  Return &amp; Exchange Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/policies/privacy" className="hover:text-white transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/policies/terms" className="hover:text-white transition-colors">
-                  Terms &amp; Payment Policy
-                </Link>
-              </li>
+              {[
+                { to: '/shipping', label: 'India-Wide Shipping' },
+                { to: '/about', label: 'About SHOE BOX' },
+                { to: '/contact', label: 'Contact Support' },
+                { to: '/faq', label: 'FAQ' },
+                { to: '/policies/returns', label: 'Return & Exchange Policy' },
+                { to: '/policies/privacy', label: 'Privacy Policy' },
+                { to: '/policies/terms', label: 'Terms & Payment Policy' },
+              ].map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to} className="hover:text-[#7DD3FC] transition-colors">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           <div className="space-y-4">
-            <h3 className="font-display text-sm font-semibold text-white">
+            <h3 className="font-display text-sm font-bold text-white tracking-wide">
               Newsletter &amp; Direct Help
             </h3>
-            <p className="text-xs text-zinc-400 leading-relaxed">
+            <p className="text-xs text-sky-100/75 leading-relaxed">
               Get notified when new SHOE BOX footwear arrivals and seasonal offers go live.
             </p>
             <form onSubmit={handleSubscribe} className="flex gap-2">
@@ -205,12 +175,12 @@ export function Footer() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="flex-1 min-w-0 px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B5122A]"
+                className="flex-1 min-w-0 px-3 py-2 bg-[#070E22]/70 border border-sky-200/25 rounded-lg text-sm text-white placeholder:text-sky-200/45 focus:outline-none focus:border-[#38BDF8]"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 bg-[#B5122A] hover:bg-[#790F24] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap"
+                className="btn-shine px-4 py-2 blue-cta-gradient disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap cursor-pointer"
               >
                 {submitting ? 'Joining...' : 'Join'}
               </button>
@@ -221,41 +191,41 @@ export function Footer() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-lg text-xs font-medium text-white transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2.5 glass-navy hover:border-sky-300/60 rounded-lg text-xs font-medium text-white transition-colors"
               >
                 <MessageCircle className="w-4 h-4 text-emerald-400" />
                 <span>WhatsApp Support ({settings.whatsappNumber || settings.phone})</span>
               </a>
             )}
 
-            <div className="pt-2 space-y-1.5 text-[11px] text-zinc-400">
+            <div className="pt-2 space-y-1.5 text-[11px] text-sky-100/70">
               <p className="flex items-center gap-1.5">
-                <Truck className="w-3.5 h-3.5 text-[#B5122A]" />
+                <Truck className="w-3.5 h-3.5 text-[#38BDF8]" />
                 <span>Shipping available across India (6-digit PIN)</span>
               </p>
               <p className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#B5122A]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#38BDF8]" />
                 <span>Verified Online Payments Only · UPI, Cards &amp; NetBanking</span>
               </p>
             </div>
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-sky-200/60">
           <p>
             &copy; {new Date().getFullYear()} {settings.storeName}. All rights reserved.
           </p>
           <div className="flex items-center gap-5">
-            <Link to="/shipping" className="hover:text-zinc-300 transition-colors">
+            <Link to="/shipping" className="hover:text-white transition-colors">
               Shipping Info
             </Link>
-            <Link to="/wishlist" className="hover:text-zinc-300 transition-colors">
+            <Link to="/wishlist" className="hover:text-white transition-colors">
               Wishlist
             </Link>
-            <Link to="/account" className="hover:text-zinc-300 transition-colors">
+            <Link to="/account" className="hover:text-white transition-colors">
               My Account
             </Link>
-            <Link to="/admin/login" className="hover:text-zinc-300 transition-colors">
+            <Link to="/admin/login" className="hover:text-white transition-colors">
               Store Admin
             </Link>
           </div>

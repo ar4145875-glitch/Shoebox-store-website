@@ -102,7 +102,7 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#151515]">
+          <h2 className="font-display text-xl font-bold text-[#0B1530]">
             Inventory Tracking &amp; Audit History
           </h2>
           <p className="text-xs text-zinc-500">
@@ -113,7 +113,7 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
           type="button"
           onClick={handleDownloadCsv}
           disabled={products.length === 0}
-          className="inline-flex items-center gap-2 px-4 py-2 border border-[#E8E8E8] bg-white hover:bg-[#F7F7F7] disabled:opacity-50 text-xs font-semibold rounded-lg self-start"
+          className="inline-flex items-center gap-2 px-4 py-2 border border-[#DCE7F5] bg-white hover:bg-[#F4F8FF] disabled:opacity-50 text-xs font-semibold rounded-lg self-start"
         >
           <Download className="w-4 h-4" />
           <span>Download Inventory CSV</span>
@@ -121,9 +121,9 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="border border-[#E8E8E8] rounded-xl p-4 bg-white">
+        <div className="border border-[#DCE7F5] rounded-xl p-4 bg-white">
           <p className="text-xs text-zinc-500">Total Units in Stock</p>
-          <p className="font-display text-2xl font-bold tabular-nums text-[#151515] mt-1">
+          <p className="font-display text-2xl font-bold tabular-nums text-[#0B1530] mt-1">
             {products.reduce((s, p) => s + p.stockQuantity, 0)}
           </p>
         </div>
@@ -145,13 +145,13 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
       </div>
 
       {products.length === 0 ? (
-        <div className="border border-[#E8E8E8] rounded-2xl p-10 text-center bg-[#F7F7F7] text-sm text-zinc-600">
+        <div className="border border-[#DCE7F5] rounded-2xl p-10 text-center bg-[#F4F8FF] text-sm text-zinc-600">
           No products to track yet.
         </div>
       ) : (
-        <div className="overflow-x-auto border border-[#E8E8E8] rounded-2xl bg-white">
+        <div className="overflow-x-auto border border-[#DCE7F5] rounded-2xl bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F7F7F7] border-b border-[#E8E8E8] text-zinc-600 font-semibold">
+            <thead className="bg-[#F4F8FF] border-b border-[#DCE7F5] text-zinc-600 font-semibold">
               <tr>
                 <th className="py-3 px-4">Product / SKU</th>
                 <th className="py-3 px-4">Size Breakdown</th>
@@ -160,13 +160,13 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
                 <th className="py-3 px-4 text-right">Update</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8E8E8]">
+            <tbody className="divide-y divide-[#DCE7F5]">
               {products.map((p) => {
                 const isEditing = editingStockId === p.id;
                 return (
                   <tr key={p.id}>
                     <td className="py-3 px-4">
-                      <p className="font-semibold text-[#151515]">{p.name}</p>
+                      <p className="font-semibold text-[#0B1530]">{p.name}</p>
                       <p className="text-zinc-500 font-mono">{p.sku}</p>
                     </td>
                     <td className="py-3 px-4">
@@ -214,14 +214,14 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
                           <button
                             type="button"
                             onClick={() => handleSaveStock(p)}
-                            className="px-3 py-1.5 bg-[#B5122A] text-white font-semibold rounded-lg"
+                            className="px-3 py-1.5 bg-[#1D4ED8] text-white font-semibold rounded-lg"
                           >
                             Save
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingStockId(null)}
-                            className="px-3 py-1.5 border border-[#E8E8E8] rounded-lg"
+                            className="px-3 py-1.5 border border-[#DCE7F5] rounded-lg"
                           >
                             Cancel
                           </button>
@@ -230,7 +230,7 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
                         <button
                           type="button"
                           onClick={() => startEditStock(p)}
-                          className="px-3 py-1.5 border border-[#E8E8E8] hover:border-[#151515] font-semibold rounded-lg"
+                          className="px-3 py-1.5 border border-[#DCE7F5] hover:border-[#0B1530] font-semibold rounded-lg"
                         >
                           Adjust Stock
                         </button>
@@ -245,10 +245,10 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
       )}
 
       {/* Inventory Audit History */}
-      <div className="border border-[#E8E8E8] rounded-2xl bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E8E8E8] flex items-center gap-2">
-          <History className="w-4 h-4 text-[#B5122A]" />
-          <h3 className="font-display text-base font-bold text-[#151515]">
+      <div className="border border-[#DCE7F5] rounded-2xl bg-white overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#DCE7F5] flex items-center gap-2">
+          <History className="w-4 h-4 text-[#1D4ED8]" />
+          <h3 className="font-display text-base font-bold text-[#0B1530]">
             Inventory Audit History ({logs.length})
           </h3>
         </div>
@@ -259,7 +259,7 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F7F7] border-b border-[#E8E8E8] text-zinc-600 font-semibold">
+              <thead className="bg-[#F4F8FF] border-b border-[#DCE7F5] text-zinc-600 font-semibold">
                 <tr>
                   <th className="py-2.5 px-4">Product</th>
                   <th className="py-2.5 px-4">Action</th>
@@ -269,17 +269,17 @@ export function AdminInventoryPanel({ products }: { products: Product[] }) {
                   <th className="py-2.5 px-4">Actor</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8E8E8]">
+              <tbody className="divide-y divide-[#DCE7F5]">
                 {logs.map((entry) => (
                   <tr key={entry.id}>
                     <td className="py-2.5 px-4">
-                      <p className="font-semibold text-[#151515]">{entry.productName}</p>
+                      <p className="font-semibold text-[#0B1530]">{entry.productName}</p>
                       <p className="font-mono text-zinc-400">{entry.sku}</p>
                     </td>
                     <td className="py-2.5 px-4 font-mono text-zinc-700">{entry.action}</td>
                     <td
                       className={`py-2.5 px-4 font-bold tabular-nums ${
-                        entry.delta >= 0 ? 'text-emerald-700' : 'text-[#B5122A]'
+                        entry.delta >= 0 ? 'text-emerald-700' : 'text-[#1D4ED8]'
                       }`}
                     >
                       {entry.delta >= 0 ? `+${entry.delta}` : entry.delta}
@@ -367,14 +367,14 @@ export function AdminCustomersPanel({
       </div>
 
       {enriched.length === 0 ? (
-        <div className="border border-zinc-200 rounded-2xl p-10 text-center bg-[#F7F7F7] text-sm text-zinc-600">
+        <div className="border border-zinc-200 rounded-2xl p-10 text-center bg-[#F4F8FF] text-sm text-zinc-600">
           No customer accounts match your search.
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 overflow-x-auto border border-zinc-200 rounded-2xl bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F7F7] border-b border-zinc-200 text-zinc-600 font-semibold">
+              <thead className="bg-[#F4F8FF] border-b border-zinc-200 text-zinc-600 font-semibold">
                 <tr>
                   <th className="py-3 px-4">Customer</th>
                   <th className="py-3 px-4">Orders</th>
@@ -411,7 +411,7 @@ export function AdminCustomersPanel({
             </table>
           </div>
 
-          <div className="lg:col-span-5 border border-zinc-200 rounded-2xl p-6 bg-[#F7F7F7] space-y-4">
+          <div className="lg:col-span-5 border border-zinc-200 rounded-2xl p-6 bg-[#F4F8FF] space-y-4">
             {selectedCustomer ? (
               <>
                 <div>
@@ -495,7 +495,7 @@ export function AdminCouponsInboxPanel({
 
         <form
           onSubmit={handleCreateCoupon}
-          className="border border-zinc-200 rounded-2xl p-5 bg-[#F7F7F7] space-y-3"
+          className="border border-zinc-200 rounded-2xl p-5 bg-[#F4F8FF] space-y-3"
         >
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -561,7 +561,7 @@ export function AdminCouponsInboxPanel({
 
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B5122A] hover:bg-[#790F24] text-white text-xs font-semibold rounded-lg"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-semibold rounded-lg"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Save Coupon</span>
@@ -634,7 +634,7 @@ export function AdminCouponsInboxPanel({
                       markInquiryStatus(inq.id, inq.status === 'New' ? 'Resolved' : 'New')
                     }
                     className={`inline-flex items-center gap-1 font-semibold ${
-                      inq.status === 'Resolved' ? 'text-emerald-700' : 'text-[#B5122A]'
+                      inq.status === 'Resolved' ? 'text-emerald-700' : 'text-[#1D4ED8]'
                     }`}
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />

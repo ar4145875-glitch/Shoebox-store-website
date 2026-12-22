@@ -26,12 +26,12 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E8E8E8] px-1.5 py-1.5 flex items-center justify-around shadow-[0_-4px_16px_rgba(0,0,0,0.05)] no-print"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#DCE7F5] px-1.5 py-1.5 flex items-center justify-around shadow-[0_-6px_24px_rgba(11,21,48,0.08)] no-print"
     >
       <Link
         to="/"
         className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
-          isHome ? 'text-[#B5122A]' : 'text-[#151515]'
+          isHome ? 'text-[#1D4ED8] bg-[#EFF6FF]' : 'text-[#0B1530]'
         }`}
       >
         <Home className="w-4 h-4" />
@@ -41,7 +41,7 @@ export function MobileBottomNav() {
       <Link
         to="/shop"
         className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
-          isCategories ? 'text-[#B5122A]' : 'text-[#151515]'
+          isCategories ? 'text-[#1D4ED8] bg-[#EFF6FF]' : 'text-[#0B1530]'
         }`}
       >
         <Grid2X2 className="w-4 h-4" />
@@ -53,22 +53,22 @@ export function MobileBottomNav() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="SHOE BOX Instagram"
-        className="flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold text-[#151515] hover:text-[#B5122A] transition-colors"
+        className="flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold text-[#0B1530] hover:text-[#1D4ED8] transition-colors"
       >
-        <Instagram className="w-4 h-4 text-[#B5122A]" />
+        <Instagram className="w-4 h-4 text-[#1D4ED8]" />
         <span>Instagram</span>
       </a>
 
       <Link
         to="/wishlist"
         className={`relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
-          isWishlist ? 'text-[#B5122A]' : 'text-[#151515]'
+          isWishlist ? 'text-[#1D4ED8] bg-[#EFF6FF]' : 'text-[#0B1530]'
         }`}
       >
-        <Heart className={`w-4 h-4 ${isWishlist ? 'fill-[#B5122A]' : ''}`} />
+        <Heart className={`w-4 h-4 ${isWishlist ? 'fill-[#1D4ED8]' : ''}`} />
         <span>Wishlist</span>
         {wishlistIds.length > 0 && (
-          <span className="absolute top-0 right-1 min-w-[14px] h-[14px] px-1 rounded-full bg-[#B5122A] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+          <span className="absolute top-0 right-1 min-w-[14px] h-[14px] px-1 rounded-full bg-[#1D4ED8] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
             {wishlistIds.length}
           </span>
         )}
@@ -77,7 +77,7 @@ export function MobileBottomNav() {
       <Link
         to="/account"
         className={`flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold transition-colors ${
-          isAccount ? 'text-[#B5122A]' : 'text-[#151515]'
+          isAccount ? 'text-[#1D4ED8] bg-[#EFF6FF]' : 'text-[#0B1530]'
         }`}
       >
         <User className="w-4 h-4" />
@@ -88,12 +88,12 @@ export function MobileBottomNav() {
         type="button"
         onClick={() => setCartOpen(true)}
         aria-label={`Cart with ${totalItems} items`}
-        className="relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold text-[#151515] hover:text-[#B5122A] transition-colors"
+        className="relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold text-[#0B1530] hover:text-[#1D4ED8] transition-colors"
       >
         <ShoppingBag className="w-4 h-4" />
         <span>Bag</span>
         {totalItems > 0 && (
-          <span className="absolute top-0 right-1 min-w-[14px] h-[14px] px-1 rounded-full bg-[#151515] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
+          <span className="absolute top-0 right-1 min-w-[14px] h-[14px] px-1 rounded-full bg-[#0B1530] text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
             {totalItems}
           </span>
         )}

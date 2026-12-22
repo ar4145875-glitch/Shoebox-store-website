@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, Store, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
+import { Mascot3DCard } from '../components/Mascot3DCard';
+import { BLUE_3D_ASSETS } from '../utils/blueAssets';
 import { filterAndSortProducts, type ShopFilterOptions } from '../utils/commerce';
 
 export function ShopPage() {
@@ -102,12 +104,12 @@ export function ShopPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-7">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#E8E8E8]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#DCE7F5]">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#B5122A]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#1D4ED8]">
             SHOE BOX Catalogue
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#151515] mt-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0B1530] mt-1">
             Shop Footwear
           </h1>
           <p className="text-sm text-zinc-600 mt-1">
@@ -127,7 +129,7 @@ export function ShopPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search name, brand, SKU..."
-              className="w-full pl-9 pr-3 py-2 text-sm border border-[#E8E8E8] rounded-lg focus:outline-none focus:border-[#B5122A]"
+              className="w-full pl-9 pr-3 py-2 text-sm border border-[#DCE7F5] rounded-lg focus:outline-none focus:border-[#1D4ED8]"
             />
           </div>
 
@@ -142,7 +144,7 @@ export function ShopPage() {
               onChange={(e) =>
                 setSortBy(e.target.value as NonNullable<ShopFilterOptions['sortBy']>)
               }
-              className="px-3 py-2 text-sm border border-[#E8E8E8] rounded-lg bg-white text-[#151515] focus:outline-none focus:border-[#B5122A]"
+              className="px-3 py-2 text-sm border border-[#DCE7F5] rounded-lg bg-white text-[#0B1530] focus:outline-none focus:border-[#1D4ED8]"
             >
               <option value="newest">Newest Arrivals</option>
               <option value="popular">Most Popular</option>
@@ -161,8 +163,8 @@ export function ShopPage() {
             onClick={() => handleCategoryChange('all')}
             className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
               selectedCategory === 'all'
-                ? 'bg-[#B5122A] text-white border-[#B5122A]'
-                : 'bg-white text-[#151515] border-[#E8E8E8] hover:border-[#151515]'
+                ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                : 'bg-white text-[#0B1530] border-[#DCE7F5] hover:border-[#0B1530]'
             }`}
           >
             All Footwear
@@ -177,8 +179,8 @@ export function ShopPage() {
                 onClick={() => handleCategoryChange(key)}
                 className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[#B5122A] text-white border-[#B5122A]'
-                    : 'bg-white text-[#151515] border-[#E8E8E8] hover:border-[#151515]'
+                    ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
+                    : 'bg-white text-[#0B1530] border-[#DCE7F5] hover:border-[#0B1530]'
                 }`}
               >
                 {cat.name}
@@ -187,7 +189,7 @@ export function ShopPage() {
           })}
         </div>
 
-        <div className="bg-[#F7F7F7] border border-[#E8E8E8] rounded-xl p-3.5 flex flex-wrap items-center gap-3 text-xs">
+        <div className="bg-[#F4F8FF] border border-[#DCE7F5] rounded-xl p-3.5 flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-2">
             <label htmlFor="tag-filter" className="font-semibold text-zinc-600">
               Collection:
@@ -196,7 +198,7 @@ export function ShopPage() {
               id="tag-filter"
               value={selectedTag || ''}
               onChange={(e) => setSelectedTag((e.target.value as ShopFilterOptions['tag']) || '')}
-              className="px-2.5 py-1.5 border border-[#E8E8E8] rounded-lg bg-white text-[#151515]"
+              className="px-2.5 py-1.5 border border-[#DCE7F5] rounded-lg bg-white text-[#0B1530]"
             >
               <option value="">All Items</option>
               <option value="new">New Arrivals</option>
@@ -215,7 +217,7 @@ export function ShopPage() {
                 id="size-filter"
                 value={selectedSize}
                 onChange={(e) => setSelectedSize(e.target.value)}
-                className="px-2.5 py-1.5 border border-[#E8E8E8] rounded-lg bg-white text-[#151515]"
+                className="px-2.5 py-1.5 border border-[#DCE7F5] rounded-lg bg-white text-[#0B1530]"
               >
                 <option value="all">All Sizes</option>
                 {allSizes.map((s) => (
@@ -236,7 +238,7 @@ export function ShopPage() {
                 id="brand-filter"
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
-                className="px-2.5 py-1.5 border border-[#E8E8E8] rounded-lg bg-white text-[#151515]"
+                className="px-2.5 py-1.5 border border-[#DCE7F5] rounded-lg bg-white text-[#0B1530]"
               >
                 <option value="all">All Brands</option>
                 {allBrands.map((b) => (
@@ -259,7 +261,7 @@ export function ShopPage() {
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
               placeholder="Min"
-              className="w-20 px-2 py-1.5 border border-[#E8E8E8] rounded-lg bg-white text-[#151515]"
+              className="w-20 px-2 py-1.5 border border-[#DCE7F5] rounded-lg bg-white text-[#0B1530]"
             />
             <span className="text-zinc-400">–</span>
             <input
@@ -269,16 +271,16 @@ export function ShopPage() {
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
               placeholder="Max"
-              className="w-20 px-2 py-1.5 border border-[#E8E8E8] rounded-lg bg-white text-[#151515]"
+              className="w-20 px-2 py-1.5 border border-[#DCE7F5] rounded-lg bg-white text-[#0B1530]"
             />
           </div>
 
-          <label className="inline-flex items-center gap-2 cursor-pointer text-[#151515] font-semibold">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-[#0B1530] font-semibold">
             <input
               type="checkbox"
               checked={inStockOnly}
               onChange={(e) => setInStockOnly(e.target.checked)}
-              className="rounded border-zinc-300 text-[#B5122A] focus:ring-[#B5122A]"
+              className="rounded border-zinc-300 text-[#1D4ED8] focus:ring-[#1D4ED8]"
             />
             <span>In stock only</span>
           </label>
@@ -287,7 +289,7 @@ export function ShopPage() {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1 text-[#B5122A] font-bold hover:underline ml-auto"
+              className="inline-flex items-center gap-1 text-[#1D4ED8] font-bold hover:underline ml-auto"
             >
               <X className="w-3.5 h-3.5" />
               <span>Clear filters</span>
@@ -302,17 +304,22 @@ export function ShopPage() {
           {[1, 2, 3, 4, 5, 6].map((n) => (
             <div
               key={n}
-              className="h-72 rounded-xl border border-[#E8E8E8] bg-[#F7F7F7] animate-pulse"
+              className="h-72 rounded-xl border border-[#DCE7F5] bg-[#F4F8FF] animate-pulse"
             />
           ))}
         </div>
       ) : filteredProducts.length === 0 ? (
-        <div className="border border-[#E8E8E8] bg-[#F7F7F7] rounded-2xl p-10 sm:p-12 text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-white border border-[#E8E8E8] mx-auto flex items-center justify-center text-zinc-500">
-            <Store className="w-5 h-5" />
+        <div className="border border-[#DCE7F5] bg-gradient-to-br from-[#F4F8FF] via-white to-[#E0F2FE]/60 rounded-3xl p-10 sm:p-12 text-center space-y-5">
+          <div className="flex justify-center">
+            <Mascot3DCard
+              src={BLUE_3D_ASSETS.mascotRunner}
+              alt="Friendly 3D cartoon running shoe character"
+              theme="light"
+              size="sm"
+            />
           </div>
           <div className="max-w-md mx-auto">
-            <h2 className="font-display text-xl font-bold text-[#151515]">
+            <h2 className="font-display text-xl font-bold text-[#0B1530]">
               {products.length === 0
                 ? 'No products added yet'
                 : 'No footwear matches your filters'}
@@ -328,7 +335,7 @@ export function ShopPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="px-5 py-2.5 bg-[#151515] text-white text-xs font-semibold rounded-lg hover:bg-[#B5122A] transition-colors"
+                className="px-5 py-2.5 bg-[#0B1530] text-white text-xs font-semibold rounded-lg hover:bg-[#1D4ED8] transition-colors"
               >
                 Reset All Filters
               </button>
@@ -336,7 +343,7 @@ export function ShopPage() {
             {isAdmin && (
               <Link
                 to="/admin"
-                className="px-5 py-2.5 bg-[#B5122A] text-white text-xs font-semibold rounded-lg hover:bg-[#790F24] transition-colors"
+                className="px-5 py-2.5 bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg hover:bg-[#1E3A8A] transition-colors"
               >
                 Add Products in Admin
               </Link>

@@ -69,7 +69,7 @@ export function AdminSettingsPanel() {
   return (
     <form onSubmit={handleSave} className="space-y-8 max-w-4xl">
       <div>
-        <h2 className="font-display text-xl font-bold text-[#151515]">
+        <h2 className="font-display text-xl font-bold text-[#0B1530]">
           Business &amp; Store Settings
         </h2>
         <p className="text-xs text-zinc-500">
@@ -77,8 +77,8 @@ export function AdminSettingsPanel() {
         </p>
       </div>
 
-      <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-5">
-        <h3 className="font-display text-base font-bold text-[#151515]">
+      <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-5">
+        <h3 className="font-display text-base font-bold text-[#0B1530]">
           Store Identity &amp; Contact
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -89,7 +89,7 @@ export function AdminSettingsPanel() {
               required
               value={form.storeName}
               onChange={(e) => setForm({ ...form, storeName: e.target.value })}
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
           <div>
@@ -99,7 +99,7 @@ export function AdminSettingsPanel() {
               required
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm tabular-nums"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm tabular-nums"
             />
           </div>
           <div>
@@ -109,7 +109,7 @@ export function AdminSettingsPanel() {
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
           <div>
@@ -120,7 +120,7 @@ export function AdminSettingsPanel() {
               type="text"
               value={form.whatsappNumber}
               onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm tabular-nums"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm tabular-nums"
             />
           </div>
         </div>
@@ -132,10 +132,10 @@ export function AdminSettingsPanel() {
               type="text"
               value={form.logoUrl}
               onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
-          <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#E8E8E8] bg-[#F7F7F7] hover:bg-[#E8E8E8] text-xs font-semibold rounded-lg cursor-pointer">
+          <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#DCE7F5] bg-[#F4F8FF] hover:bg-[#DCE7F5] text-xs font-semibold rounded-lg cursor-pointer">
             <Upload className="w-4 h-4" />
             <span>{uploadingLogo ? 'Uploading...' : 'Upload New Logo'}</span>
             <input
@@ -153,7 +153,7 @@ export function AdminSettingsPanel() {
             type="text"
             value={form.businessAddress}
             onChange={(e) => setForm({ ...form, businessAddress: e.target.value })}
-            className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+            className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
           />
         </div>
 
@@ -165,7 +165,7 @@ export function AdminSettingsPanel() {
             type="text"
             value={form.announcementText}
             onChange={(e) => setForm({ ...form, announcementText: e.target.value })}
-            className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+            className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
           />
         </div>
 
@@ -177,7 +177,7 @@ export function AdminSettingsPanel() {
               value={form.instagramUrl}
               onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
               placeholder="https://www.instagram.com/shoe_box_kupwara/"
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
           <div>
@@ -187,14 +187,14 @@ export function AdminSettingsPanel() {
               value={form.facebookUrl}
               onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
               placeholder="https://www.facebook.com/Shoeboxkupwara"
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
         </div>
       </div>
 
-      <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-5">
-        <h3 className="font-display text-base font-bold text-[#151515]">
+      <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-5">
+        <h3 className="font-display text-base font-bold text-[#0B1530]">
           India-Wide Delivery &amp; Online Payments
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -207,7 +207,7 @@ export function AdminSettingsPanel() {
               min={0}
               value={form.deliveryCharge}
               onChange={(e) => setForm({ ...form, deliveryCharge: Number(e.target.value) })}
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm tabular-nums"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm tabular-nums"
             />
           </div>
           <div>
@@ -221,7 +221,7 @@ export function AdminSettingsPanel() {
               onChange={(e) =>
                 setForm({ ...form, freeDeliveryThreshold: Number(e.target.value) })
               }
-              className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm tabular-nums"
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm tabular-nums"
             />
           </div>
         </div>
@@ -235,14 +235,14 @@ export function AdminSettingsPanel() {
             value={form.estimatedDispatchNote || ''}
             onChange={(e) => setForm({ ...form, estimatedDispatchNote: e.target.value })}
             placeholder="e.g. Orders verified before 2 PM dispatch same business day."
-            className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+            className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
           />
         </div>
 
         {/* Strict Online Payment Policy Status */}
-        <div className="p-4 rounded-xl bg-[#F7F7F7] border border-[#E8E8E8] space-y-2.5 text-xs">
-          <p className="font-semibold text-[#151515] flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#B5122A]" />
+        <div className="p-4 rounded-xl bg-[#F4F8FF] border border-[#DCE7F5] space-y-2.5 text-xs">
+          <p className="font-semibold text-[#0B1530] flex items-center gap-2">
+            <Lock className="w-4 h-4 text-[#1D4ED8]" />
             <span>Prepaid Online Payments Only (Cash on Delivery permanently disabled)</span>
           </p>
 
@@ -267,12 +267,12 @@ export function AdminSettingsPanel() {
         </div>
 
         <div className="space-y-3 pt-1 text-xs">
-          <label className="flex items-center gap-2.5 font-semibold text-[#151515] cursor-pointer">
+          <label className="flex items-center gap-2.5 font-semibold text-[#0B1530] cursor-pointer">
             <input
               type="checkbox"
               checked={form.onlinePaymentEnabled}
               onChange={(e) => setForm({ ...form, onlinePaymentEnabled: e.target.checked })}
-              className="accent-[#B5122A]"
+              className="accent-[#1D4ED8]"
             />
             <span>Allow Verified Online &amp; UPI Checkout</span>
           </label>
@@ -285,14 +285,14 @@ export function AdminSettingsPanel() {
               value={form.upiId}
               onChange={(e) => setForm({ ...form, upiId: e.target.value })}
               placeholder="e.g. shoebox@upi"
-              className="w-full max-w-md px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+              className="w-full max-w-md px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
         </div>
       </div>
 
-      <div className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-4">
-        <h3 className="font-display text-base font-bold text-[#151515]">Store Policies</h3>
+      <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-4">
+        <h3 className="font-display text-base font-bold text-[#0B1530]">Store Policies</h3>
         <div>
           <label className="block text-xs font-semibold text-zinc-700 mb-1">
             Return &amp; Refund Policy
@@ -301,7 +301,7 @@ export function AdminSettingsPanel() {
             rows={3}
             value={form.returnPolicy}
             onChange={(e) => setForm({ ...form, returnPolicy: e.target.value })}
-            className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+            className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
           />
         </div>
         <div>
@@ -310,7 +310,7 @@ export function AdminSettingsPanel() {
             rows={3}
             value={form.shippingPolicy}
             onChange={(e) => setForm({ ...form, shippingPolicy: e.target.value })}
-            className="w-full px-3.5 py-2 border border-[#E8E8E8] rounded-lg text-sm"
+            className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
           />
         </div>
       </div>
@@ -318,7 +318,7 @@ export function AdminSettingsPanel() {
       <button
         type="submit"
         disabled={saving}
-        className="px-6 py-3 bg-[#B5122A] hover:bg-[#790F24] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+        className="px-6 py-3 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
       >
         {saving ? 'Saving Settings...' : 'Save Business Settings'}
       </button>

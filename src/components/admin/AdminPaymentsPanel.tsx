@@ -241,7 +241,7 @@ export function AdminPaymentsPanel({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#151515]">
+          <h2 className="font-display text-xl font-bold text-[#0B1530]">
             Payment Management ({paymentRecords.length})
           </h2>
           <p className="text-xs text-zinc-500">
@@ -253,7 +253,7 @@ export function AdminPaymentsPanel({
           type="button"
           onClick={handleExportCsv}
           disabled={filtered.length === 0}
-          className="inline-flex items-center gap-2 px-4 py-2 border border-[#E8E8E8] bg-white hover:bg-[#F7F7F7] disabled:opacity-50 text-xs font-semibold rounded-lg self-start"
+          className="inline-flex items-center gap-2 px-4 py-2 border border-[#DCE7F5] bg-white hover:bg-[#F4F8FF] disabled:opacity-50 text-xs font-semibold rounded-lg self-start"
         >
           <Download className="w-4 h-4" />
           <span>Export Transactions CSV</span>
@@ -261,8 +261,8 @@ export function AdminPaymentsPanel({
       </div>
 
       {/* Zero-Trust Payment Notice */}
-      <div className="border border-[#B5122A]/20 bg-[#B5122A]/5 rounded-xl p-4 flex items-start gap-3 text-xs text-[#151515]">
-        <Lock className="w-4 h-4 text-[#B5122A] shrink-0 mt-0.5" />
+      <div className="border border-[#1D4ED8]/20 bg-[#1D4ED8]/5 rounded-xl p-4 flex items-start gap-3 text-xs text-[#0B1530]">
+        <Lock className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           <strong>Strict Gateway Verification Active:</strong> Transactions only become{' '}
           <strong>Successful</strong> after Razorpay signature, webhook, and server-side API amount matching succeed. Administrators cannot manually approve or mark Pending/Failed transactions as paid.
@@ -271,27 +271,27 @@ export function AdminPaymentsPanel({
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="border border-[#E8E8E8] rounded-xl p-4 bg-white">
+        <div className="border border-[#DCE7F5] rounded-xl p-4 bg-white">
           <p className="text-xs text-zinc-500">Verified Revenue</p>
           <p className="font-display text-xl font-bold tabular-nums text-emerald-700 mt-1">
             {formatCurrency(summary.collectedInr)}
           </p>
         </div>
-        <div className="border border-[#E8E8E8] rounded-xl p-4 bg-white">
+        <div className="border border-[#DCE7F5] rounded-xl p-4 bg-white">
           <p className="text-xs text-zinc-500">Successful Payments</p>
-          <p className="font-display text-xl font-bold tabular-nums text-[#151515] mt-1">
+          <p className="font-display text-xl font-bold tabular-nums text-[#0B1530] mt-1">
             {summary.successfulCount}
           </p>
         </div>
-        <div className="border border-[#E8E8E8] rounded-xl p-4 bg-white">
+        <div className="border border-[#DCE7F5] rounded-xl p-4 bg-white">
           <p className="text-xs text-zinc-500">Pending Attempts</p>
           <p className="font-display text-xl font-bold tabular-nums text-amber-700 mt-1">
             {summary.pendingCount}
           </p>
         </div>
-        <div className="border border-[#E8E8E8] rounded-xl p-4 bg-white">
+        <div className="border border-[#DCE7F5] rounded-xl p-4 bg-white">
           <p className="text-xs text-zinc-500">Failed / Refunded</p>
-          <p className="font-display text-xl font-bold tabular-nums text-[#B5122A] mt-1">
+          <p className="font-display text-xl font-bold tabular-nums text-[#1D4ED8] mt-1">
             {summary.failedCount} / {summary.refundedCount}
           </p>
         </div>
@@ -307,8 +307,8 @@ export function AdminPaymentsPanel({
               onClick={() => setStatusFilter(tab)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
                 statusFilter === tab
-                  ? 'bg-[#151515] text-white border-[#151515]'
-                  : 'bg-white text-zinc-700 border-[#E8E8E8]'
+                  ? 'bg-[#0B1530] text-white border-[#0B1530]'
+                  : 'bg-white text-zinc-700 border-[#DCE7F5]'
               }`}
             >
               {tab}
@@ -323,20 +323,20 @@ export function AdminPaymentsPanel({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Transaction ID, Order ID, Customer..."
-            className="w-full pl-9 pr-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white"
+            className="w-full pl-9 pr-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white"
           />
         </div>
       </div>
 
       {/* Transactions Table */}
       {filtered.length === 0 ? (
-        <div className="border border-[#E8E8E8] rounded-2xl p-10 text-center bg-[#F7F7F7] text-sm text-zinc-600">
+        <div className="border border-[#DCE7F5] rounded-2xl p-10 text-center bg-[#F4F8FF] text-sm text-zinc-600">
           No payment transactions match the selected filter.
         </div>
       ) : (
-        <div className="overflow-x-auto border border-[#E8E8E8] rounded-2xl bg-white">
+        <div className="overflow-x-auto border border-[#DCE7F5] rounded-2xl bg-white">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F7F7F7] border-b border-[#E8E8E8] text-zinc-600 font-semibold">
+            <thead className="bg-[#F4F8FF] border-b border-[#DCE7F5] text-zinc-600 font-semibold">
               <tr>
                 <th className="py-3 px-4">Transaction ID</th>
                 <th className="py-3 px-4">Order ID</th>
@@ -348,7 +348,7 @@ export function AdminPaymentsPanel({
                 <th className="py-3 px-4 text-right">Inspect</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8E8E8]">
+            <tbody className="divide-y divide-[#DCE7F5]">
               {filtered.map((rec) => {
                 const txId = rec.paymentId || rec.qrCodeId || rec.gatewayOrderId;
                 const badgeClass =
@@ -358,18 +358,18 @@ export function AdminPaymentsPanel({
                       ? 'bg-amber-50 text-amber-800 border-amber-200'
                       : rec.normalizedStatus === 'Refunded'
                         ? 'bg-zinc-100 text-zinc-800 border-zinc-300'
-                        : 'bg-red-50 text-[#B5122A] border-red-200';
+                        : 'bg-red-50 text-[#1D4ED8] border-red-200';
                 return (
-                  <tr key={rec.id} className="hover:bg-[#F7F7F7]">
-                    <td className="py-3 px-4 font-mono font-semibold text-[#151515]">
+                  <tr key={rec.id} className="hover:bg-[#F4F8FF]">
+                    <td className="py-3 px-4 font-mono font-semibold text-[#0B1530]">
                       {txId}
                     </td>
                     <td className="py-3 px-4 font-mono text-zinc-700">#{rec.orderNumber}</td>
                     <td className="py-3 px-4">
-                      <p className="font-semibold text-[#151515]">{rec.displayCustomerName}</p>
+                      <p className="font-semibold text-[#0B1530]">{rec.displayCustomerName}</p>
                       <p className="text-zinc-500">{rec.displayCustomerEmail}</p>
                     </td>
-                    <td className="py-3 px-4 font-bold tabular-nums text-[#151515]">
+                    <td className="py-3 px-4 font-bold tabular-nums text-[#0B1530]">
                       {formatCurrency(rec.amount)}
                     </td>
                     <td className="py-3 px-4 text-zinc-700">
@@ -393,7 +393,7 @@ export function AdminPaymentsPanel({
                           setVerifyFeedback(null);
                           setRefundReason('');
                         }}
-                        className="px-3 py-1.5 bg-[#151515] hover:bg-[#B5122A] text-white font-semibold rounded-lg transition-colors"
+                        className="px-3 py-1.5 bg-[#0B1530] hover:bg-[#1D4ED8] text-white font-semibold rounded-lg transition-colors"
                       >
                         Details
                       </button>
@@ -415,12 +415,12 @@ export function AdminPaymentsPanel({
           className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
         >
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#E8E8E8]">
+            <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#DCE7F5]">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#B5122A]">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">
                   Payment Transaction Record
                 </p>
-                <h3 className="font-display text-xl font-bold text-[#151515] mt-0.5">
+                <h3 className="font-display text-xl font-bold text-[#0B1530] mt-0.5">
                   Order #{selectedRecord.orderNumber}
                 </h3>
               </div>
@@ -428,44 +428,44 @@ export function AdminPaymentsPanel({
                 type="button"
                 onClick={() => setSelectedRecord(null)}
                 aria-label="Close transaction modal"
-                className="p-1.5 text-zinc-500 hover:text-[#151515]"
+                className="p-1.5 text-zinc-500 hover:text-[#0B1530]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-2.5 text-xs bg-[#F7F7F7] border border-[#E8E8E8] rounded-xl p-4">
+            <div className="space-y-2.5 text-xs bg-[#F4F8FF] border border-[#DCE7F5] rounded-xl p-4">
               <div className="flex justify-between gap-2">
                 <span className="text-zinc-500">Status</span>
-                <strong className="text-[#151515]">
+                <strong className="text-[#0B1530]">
                   {normalizeStatus(selectedRecord.status)}
                 </strong>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-zinc-500">Amount</span>
-                <strong className="tabular-nums text-[#151515]">
+                <strong className="tabular-nums text-[#0B1530]">
                   {formatCurrency(selectedRecord.amount)}
                 </strong>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-zinc-500">Payment Method</span>
-                <span className="font-semibold text-[#151515]">
+                <span className="font-semibold text-[#0B1530]">
                   {formatPaymentMethodLabel(selectedRecord.paymentMethod)}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-zinc-500">Gateway Order ID</span>
-                <span className="font-mono text-[#151515]">{selectedRecord.gatewayOrderId}</span>
+                <span className="font-mono text-[#0B1530]">{selectedRecord.gatewayOrderId}</span>
               </div>
               {selectedRecord.qrCodeId && (
                 <div className="flex justify-between gap-2">
                   <span className="text-zinc-500">UPI QR ID</span>
-                  <span className="font-mono text-[#151515]">{selectedRecord.qrCodeId}</span>
+                  <span className="font-mono text-[#0B1530]">{selectedRecord.qrCodeId}</span>
                 </div>
               )}
               <div className="flex justify-between gap-2">
                 <span className="text-zinc-500">Payment ID</span>
-                <span className="font-mono text-[#151515]">
+                <span className="font-mono text-[#0B1530]">
                   {selectedRecord.paymentId || 'Not paid'}
                 </span>
               </div>
@@ -476,9 +476,9 @@ export function AdminPaymentsPanel({
                 </div>
               )}
               {selectedRecord.failureReason && (
-                <div className="pt-2 border-t border-[#E8E8E8]">
+                <div className="pt-2 border-t border-[#DCE7F5]">
                   <span className="text-zinc-500 block">Note / Reason</span>
-                  <span className="text-[#B5122A]">{selectedRecord.failureReason}</span>
+                  <span className="text-[#1D4ED8]">{selectedRecord.failureReason}</span>
                 </div>
               )}
             </div>
@@ -488,21 +488,21 @@ export function AdminPaymentsPanel({
                 <button
                   type="button"
                   onClick={() => void handleVerifyReceipt(selectedRecord)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B5122A] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:underline"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   <span>Verify Cryptographic Gateway Signature</span>
                 </button>
                 {verifyFeedback && (
-                  <p className="text-xs text-zinc-700 bg-[#F7F7F7] border border-[#E8E8E8] rounded-lg px-3 py-2 flex items-center gap-1.5">
+                  <p className="text-xs text-zinc-700 bg-[#F4F8FF] border border-[#DCE7F5] rounded-lg px-3 py-2 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                     <span>{verifyFeedback}</span>
                   </p>
                 )}
 
                 {normalizeStatus(selectedRecord.status) === 'Successful' && (
-                  <div className="pt-3 border-t border-[#E8E8E8] space-y-2.5">
-                    <p className="text-xs font-bold text-[#151515]">
+                  <div className="pt-3 border-t border-[#DCE7F5] space-y-2.5">
+                    <p className="text-xs font-bold text-[#0B1530]">
                       Issue Verified Razorpay Refund
                     </p>
                     <input
@@ -510,13 +510,13 @@ export function AdminPaymentsPanel({
                       value={refundReason}
                       onChange={(e) => setRefundReason(e.target.value)}
                       placeholder="Refund reason (e.g. Customer size exchange / cancellation)"
-                      className="w-full px-3 py-2 border border-[#E8E8E8] rounded-lg text-xs"
+                      className="w-full px-3 py-2 border border-[#DCE7F5] rounded-lg text-xs"
                     />
                     <button
                       type="button"
                       disabled={refundSubmitting}
                       onClick={() => void handleIssueRefund(selectedRecord)}
-                      className="w-full py-2.5 px-4 bg-[#B5122A] hover:bg-[#790F24] disabled:opacity-60 text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-2"
+                      className="w-full py-2.5 px-4 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-2"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>

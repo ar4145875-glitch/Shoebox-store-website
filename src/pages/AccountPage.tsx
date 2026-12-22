@@ -185,7 +185,7 @@ export function AccountPage() {
     return (
       <main className="max-w-md mx-auto px-4 py-14 space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="font-display text-3xl font-bold text-[#151515]">
+          <h1 className="font-display text-3xl font-bold text-[#0B1530]">
             Customer Account
           </h1>
           <p className="text-sm text-zinc-600">
@@ -193,22 +193,22 @@ export function AccountPage() {
           </p>
         </div>
 
-        <div className="border border-[#E8E8E8] rounded-2xl p-6 sm:p-8 bg-white space-y-6">
+        <div className="border border-[#DCE7F5] rounded-2xl p-6 sm:p-8 bg-white space-y-6">
           <button
             type="button"
             onClick={handleGoogleSignIn}
-            className="w-full py-3 px-4 bg-[#B5122A] hover:bg-[#790F24] text-white text-sm font-semibold rounded-lg transition-colors"
+            className="w-full py-3 px-4 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-sm font-semibold rounded-lg transition-colors"
           >
             Continue with Google
           </button>
 
           <div className="relative flex items-center justify-center text-xs text-zinc-400">
-            <span className="border-t border-[#E8E8E8] flex-1" />
+            <span className="border-t border-[#DCE7F5] flex-1" />
             <span className="px-3">or use email</span>
-            <span className="border-t border-[#E8E8E8] flex-1" />
+            <span className="border-t border-[#DCE7F5] flex-1" />
           </div>
 
-          <div className="flex p-1 bg-[#F7F7F7] rounded-lg text-xs font-semibold">
+          <div className="flex p-1 bg-[#F4F8FF] rounded-lg text-xs font-semibold">
             <button
               type="button"
               onClick={() => {
@@ -216,7 +216,7 @@ export function AccountPage() {
                 setAuthError(null);
               }}
               className={`flex-1 py-2 rounded-md transition-colors ${
-                authMode === 'login' ? 'bg-white text-[#151515] shadow-sm' : 'text-zinc-600'
+                authMode === 'login' ? 'bg-white text-[#0B1530] shadow-sm' : 'text-zinc-600'
               }`}
             >
               Sign In
@@ -228,7 +228,7 @@ export function AccountPage() {
                 setAuthError(null);
               }}
               className={`flex-1 py-2 rounded-md transition-colors ${
-                authMode === 'register' ? 'bg-white text-[#151515] shadow-sm' : 'text-zinc-600'
+                authMode === 'register' ? 'bg-white text-[#0B1530] shadow-sm' : 'text-zinc-600'
               }`}
             >
               Register
@@ -253,7 +253,7 @@ export function AccountPage() {
                   required
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm"
+                  className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm"
                 />
               </div>
             )}
@@ -267,7 +267,7 @@ export function AccountPage() {
                 required
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm"
+                className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm"
               />
             </div>
             <div>
@@ -281,13 +281,13 @@ export function AccountPage() {
                 minLength={6}
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm"
+                className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm"
               />
             </div>
             <button
               type="submit"
               disabled={authSubmitting}
-              className="w-full py-2.5 px-4 bg-[#151515] hover:bg-zinc-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
+              className="w-full py-2.5 px-4 bg-[#0B1530] hover:bg-zinc-800 disabled:opacity-60 text-white text-sm font-semibold rounded-lg transition-colors"
             >
               {authSubmitting
                 ? 'Please wait...'
@@ -303,9 +303,9 @@ export function AccountPage() {
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E8E8E8]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#DCE7F5]">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#151515]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0B1530]">
             Welcome, {profileName || user.displayName || user.email}
           </h1>
           <p className="text-sm text-zinc-500 mt-0.5">{user.email}</p>
@@ -314,7 +314,7 @@ export function AccountPage() {
           {isAdmin && (
             <Link
               to="/admin"
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B5122A] hover:bg-[#790F24] text-white text-xs font-semibold rounded-lg transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-semibold rounded-lg transition-colors"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>Open Admin Dashboard</span>
@@ -323,7 +323,7 @@ export function AccountPage() {
           <button
             type="button"
             onClick={() => logoutUser()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#E8E8E8] hover:bg-[#F7F7F7] text-[#151515] text-xs font-semibold rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#DCE7F5] hover:bg-[#F4F8FF] text-[#0B1530] text-xs font-semibold rounded-lg transition-colors"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -349,8 +349,8 @@ export function AccountPage() {
               onClick={() => setTab(item.id as typeof tab)}
               className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-lg border transition-colors ${
                 tab === item.id
-                  ? 'bg-[#151515] text-white border-[#151515]'
-                  : 'bg-white text-zinc-700 border-[#E8E8E8] hover:border-[#151515]'
+                  ? 'bg-[#0B1530] text-white border-[#0B1530]'
+                  : 'bg-white text-zinc-700 border-[#DCE7F5] hover:border-[#0B1530]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -363,8 +363,8 @@ export function AccountPage() {
       {tab === 'orders' && (
         <section className="space-y-4">
           {orders.length === 0 ? (
-            <div className="border border-[#E8E8E8] rounded-2xl p-10 text-center space-y-3 bg-[#F7F7F7]">
-              <p className="font-display text-lg font-semibold text-[#151515]">
+            <div className="border border-[#DCE7F5] rounded-2xl p-10 text-center space-y-3 bg-[#F4F8FF]">
+              <p className="font-display text-lg font-semibold text-[#0B1530]">
                 No orders yet
               </p>
               <p className="text-sm text-zinc-600">
@@ -372,7 +372,7 @@ export function AccountPage() {
               </p>
               <Link
                 to="/shop"
-                className="inline-block px-5 py-2.5 bg-[#B5122A] text-white text-xs font-semibold rounded-lg"
+                className="inline-block px-5 py-2.5 bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg"
               >
                 Start Shopping
               </Link>
@@ -381,20 +381,20 @@ export function AccountPage() {
             orders.map((order) => (
               <article
                 key={order.id}
-                className="border border-[#E8E8E8] rounded-2xl p-6 bg-white space-y-4"
+                className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#E8E8E8]">
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#DCE7F5]">
                   <div>
                     <p className="font-mono text-xs text-zinc-500">
                       Order #{order.orderNumber}
                     </p>
-                    <p className="text-sm font-semibold text-[#151515] mt-0.5">
-                      Status: <span className="text-[#B5122A]">{order.status}</span> ·{' '}
+                    <p className="text-sm font-semibold text-[#0B1530] mt-0.5">
+                      Status: <span className="text-[#1D4ED8]">{order.status}</span> ·{' '}
                       {formatPaymentMethodLabel(order.paymentMethod)}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-base font-bold tabular-nums text-[#151515]">
+                    <p className="text-base font-bold tabular-nums text-[#0B1530]">
                       {formatCurrency(order.totalAmount)}
                     </p>
                     {order.status === 'Pending' && (
@@ -426,10 +426,10 @@ export function AccountPage() {
                           <div key={step} className="space-y-1">
                             <div
                               className={`h-1.5 rounded-full ${
-                                reached ? 'bg-[#B5122A]' : 'bg-zinc-200'
+                                reached ? 'bg-[#1D4ED8]' : 'bg-zinc-200'
                               }`}
                             />
-                            <span className={reached ? 'text-[#151515]' : 'text-zinc-400'}>
+                            <span className={reached ? 'text-[#0B1530]' : 'text-zinc-400'}>
                               {step}
                             </span>
                           </div>
@@ -440,7 +440,7 @@ export function AccountPage() {
                 )}
 
                 {order.trackingNote && (
-                  <p className="text-xs bg-[#F7F7F7] border border-[#E8E8E8] rounded-lg px-3 py-2 text-zinc-700">
+                  <p className="text-xs bg-[#F4F8FF] border border-[#DCE7F5] rounded-lg px-3 py-2 text-zinc-700">
                     Store Update: {order.trackingNote}
                   </p>
                 )}
@@ -451,7 +451,7 @@ export function AccountPage() {
                       <span>
                         {item.name} (Size {item.size}, {item.color}) × {item.quantity}
                       </span>
-                      <span className="tabular-nums font-medium text-[#151515]">
+                      <span className="tabular-nums font-medium text-[#0B1530]">
                         {formatCurrency(item.sellingPrice * item.quantity)}
                       </span>
                     </div>
@@ -466,13 +466,13 @@ export function AccountPage() {
       {tab === 'wishlist' && (
         <section>
           {wishlistProducts.length === 0 ? (
-            <div className="border border-[#E8E8E8] rounded-2xl p-10 text-center space-y-3 bg-[#F7F7F7]">
-              <p className="font-display text-lg font-semibold text-[#151515]">
+            <div className="border border-[#DCE7F5] rounded-2xl p-10 text-center space-y-3 bg-[#F4F8FF]">
+              <p className="font-display text-lg font-semibold text-[#0B1530]">
                 Your wishlist is empty
               </p>
               <Link
                 to="/shop"
-                className="inline-block px-5 py-2.5 bg-[#B5122A] text-white text-xs font-semibold rounded-lg"
+                className="inline-block px-5 py-2.5 bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg"
               >
                 Explore Footwear
               </Link>
@@ -490,7 +490,7 @@ export function AccountPage() {
       {tab === 'addresses' && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-6 space-y-3">
-            <h2 className="font-display text-lg font-bold text-[#151515]">
+            <h2 className="font-display text-lg font-bold text-[#0B1530]">
               Saved Delivery Addresses
             </h2>
             {addresses.length === 0 ? (
@@ -499,10 +499,10 @@ export function AccountPage() {
               addresses.map((addr) => (
                 <div
                   key={addr.id}
-                  className="border border-[#E8E8E8] rounded-xl p-4 bg-white flex items-start justify-between gap-4 text-sm"
+                  className="border border-[#DCE7F5] rounded-xl p-4 bg-white flex items-start justify-between gap-4 text-sm"
                 >
                   <div>
-                    <p className="font-semibold text-[#151515]">
+                    <p className="font-semibold text-[#0B1530]">
                       {addr.label} · {addr.fullName}
                     </p>
                     <p className="text-zinc-600 text-xs mt-1">{addr.addressLine}</p>
@@ -525,9 +525,9 @@ export function AccountPage() {
 
           <form
             onSubmit={handleAddAddress}
-            className="lg:col-span-6 border border-[#E8E8E8] rounded-2xl p-6 bg-[#F7F7F7] space-y-3"
+            className="lg:col-span-6 border border-[#DCE7F5] rounded-2xl p-6 bg-[#F4F8FF] space-y-3"
           >
-            <h3 className="font-display text-base font-bold text-[#151515]">
+            <h3 className="font-display text-base font-bold text-[#0B1530]">
               Add New Address
             </h3>
             <div className="grid grid-cols-2 gap-3">
@@ -537,7 +537,7 @@ export function AccountPage() {
                 value={addrLabel}
                 onChange={(e) => setAddrLabel(e.target.value)}
                 placeholder="Label (Home, Work)"
-                className="px-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white"
+                className="px-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white"
               />
               <input
                 type="text"
@@ -545,7 +545,7 @@ export function AccountPage() {
                 value={addrFullName}
                 onChange={(e) => setAddrFullName(e.target.value)}
                 placeholder="Recipient Name"
-                className="px-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white"
+                className="px-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white"
               />
             </div>
             <input
@@ -554,7 +554,7 @@ export function AccountPage() {
               value={addrPhone}
               onChange={(e) => setAddrPhone(e.target.value)}
               placeholder="Mobile Number"
-              className="w-full px-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white"
+              className="w-full px-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white"
             />
             <input
               type="text"
@@ -562,7 +562,7 @@ export function AccountPage() {
               value={addrLine}
               onChange={(e) => setAddrLine(e.target.value)}
               placeholder="Complete Street Address"
-              className="w-full px-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white"
+              className="w-full px-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white"
             />
             <div className="grid grid-cols-2 gap-3">
               <input
@@ -571,7 +571,7 @@ export function AccountPage() {
                 value={addrCity}
                 onChange={(e) => setAddrCity(e.target.value)}
                 placeholder="City / Town"
-                className="px-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white"
+                className="px-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white"
               />
               <input
                 type="text"
@@ -579,7 +579,7 @@ export function AccountPage() {
                 value={addrDistrict}
                 onChange={(e) => setAddrDistrict(e.target.value)}
                 placeholder="District"
-                className="px-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white"
+                className="px-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white"
               />
               <input
                 type="text"
@@ -587,7 +587,7 @@ export function AccountPage() {
                 value={addrState}
                 onChange={(e) => setAddrState(e.target.value)}
                 placeholder="State"
-                className="px-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white"
+                className="px-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white"
               />
               <input
                 type="text"
@@ -597,12 +597,12 @@ export function AccountPage() {
                 value={addrPin}
                 onChange={(e) => setAddrPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="6-digit Indian PIN Code"
-                className="px-3 py-2 border border-[#E8E8E8] rounded-lg text-sm bg-white tabular-nums"
+                className="px-3 py-2 border border-[#DCE7F5] rounded-lg text-sm bg-white tabular-nums"
               />
             </div>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-[#151515] text-white text-xs font-semibold rounded-lg hover:bg-[#B5122A] transition-colors"
+              className="px-5 py-2.5 bg-[#0B1530] text-white text-xs font-semibold rounded-lg hover:bg-[#1D4ED8] transition-colors"
             >
               Save Address
             </button>
@@ -611,8 +611,8 @@ export function AccountPage() {
       )}
 
       {tab === 'profile' && (
-        <section className="max-w-lg border border-[#E8E8E8] rounded-2xl p-6 bg-white">
-          <h2 className="font-display text-lg font-bold text-[#151515] mb-4">
+        <section className="max-w-lg border border-[#DCE7F5] rounded-2xl p-6 bg-white">
+          <h2 className="font-display text-lg font-bold text-[#0B1530] mb-4">
             Profile Settings
           </h2>
           <form onSubmit={handleProfileSave} className="space-y-4">
@@ -626,7 +626,7 @@ export function AccountPage() {
                 required
                 value={profileName}
                 onChange={(e) => setProfileName(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm"
+                className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm"
               />
             </div>
             <div>
@@ -638,12 +638,12 @@ export function AccountPage() {
                 type="tel"
                 value={profilePhone}
                 onChange={(e) => setProfilePhone(e.target.value)}
-                className="w-full px-3.5 py-2.5 border border-[#E8E8E8] rounded-lg text-sm"
+                className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm"
               />
             </div>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-[#B5122A] hover:bg-[#790F24] text-white text-xs font-semibold rounded-lg transition-colors"
+              className="px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-semibold rounded-lg transition-colors"
             >
               Save Profile
             </button>
