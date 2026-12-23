@@ -7,6 +7,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import {
   AdminSessionManager,
   AuthRateLimiter,
+  checkFirestoreAdminRecord,
   evaluateAdminAuthorization,
   extractClientIp,
   getAuthorizedAdminEmails,
@@ -15,6 +16,7 @@ import {
   SecurityAuditLogger,
   verifyFirebaseIdToken,
   verifySameOriginRequest,
+  type VerifiedFirebaseUser,
 } from './server/adminSecurity.ts';
 import {
   ALLOWED_ONLINE_METHODS,
@@ -44,17 +46,22 @@ const ADMIN_SESSION_SECRET =
 const ADMIN_SESSION_COOKIE = 'sb_admin_session';
 const AUTH_ROLE_COOKIE = 'sb_auth_role';
 
-function loadFirebaseProjectId(): string {
+function loadFirebaseConfig(): { projectId: string; databaseId: string } {
   try {
     const raw = fs.readFileSync(path.resolve(__dirname, 'firebase-applet-config.json'), 'utf8');
-    const parsed = JSON.parse(raw) as { projectId?: string };
-    return (parsed.projectId || '').trim();
+    const parsed = JSON.parse(raw) as { projectId?: string; firestoreDatabaseId?: string };
+    return {
+      projectId: (parsed.projectId || '').trim(),
+      databaseId: (parsed.firestoreDatabaseId || '(default)').trim(),
+    };
   } catch {
-    return '';
+    return { projectId: '', databaseId: '(default)' };
   }
 }
 
-const FIREBASE_PROJECT_ID = loadFirebaseProjectId();
+const FIREBASE_CONFIG = loadFirebaseConfig();
+const FIREBASE_PROJECT_ID = FIREBASE_CONFIG.projectId;
+const FIRESTORE_DATABASE_ID = FIREBASE_CONFIG.databaseId;
 
 interface IntentRecord {
   idempotencyKey: string;
@@ -85,6 +92,7 @@ export interface AdminRequestContext {
 
 export interface ServerAppOptions {
   certsProvider?: () => Promise<Record<string, string>>;
+  firestoreAdminChecker?: (uid: string, idToken: string) => Promise<boolean>;
   skipVite?: boolean;
   sessionManager?: AdminSessionManager;
   rateLimiter?: AuthRateLimiter;
@@ -137,6 +145,18 @@ export async function createServerApp(options: ServerAppOptions = {}) {
   const app = express();
   app.set('trust proxy', 1);
 
+  // Privacy safeguard: prevent search engines from indexing admin or auth routes
+  app.use(['/admin', '/api/admin', '/api/auth'], (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    next();
+  });
+
+  // Always mark /api responses as JSON-oriented and never cacheable for auth endpoints
+  app.use(['/api/admin', '/api/auth'], (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    next();
+  });
+
   const intentByKey = new Map<string, IntentRecord>();
   const intentByQrId = new Map<string, IntentRecord>();
   const usedPaymentIds = new Map<string, string>();
@@ -149,6 +169,30 @@ export async function createServerApp(options: ServerAppOptions = {}) {
   const auditLogger = options.auditLogger || new SecurityAuditLogger(500);
   const authorizedEmails =
     options.authorizedAdminEmails || getAuthorizedAdminEmails();
+
+  const firestoreAdminChecker =
+    options.firestoreAdminChecker ||
+    ((uid: string, idToken: string) =>
+      checkFirestoreAdminRecord({
+        projectId: FIREBASE_PROJECT_ID,
+        databaseId: FIRESTORE_DATABASE_ID,
+        uid,
+        idToken,
+      }));
+
+  async function evaluateAdminWithFirestore(
+    user: VerifiedFirebaseUser,
+    idToken: string
+  ) {
+    const baseDecision = evaluateAdminAuthorization(user, authorizedEmails);
+    if (baseDecision.authorized || !user.emailVerified) {
+      return baseDecision;
+    }
+    const promoted = await firestoreAdminChecker(user.uid, idToken);
+    return evaluateAdminAuthorization(user, authorizedEmails, {
+      hasFirestoreAdminRecord: promoted,
+    });
+  }
 
   async function resolveCallerAuth(req: Request): Promise<{
     authenticated: boolean;
@@ -177,7 +221,7 @@ export async function createServerApp(options: ServerAppOptions = {}) {
           reason: tokenCheck.error || 'Invalid or expired authentication token.',
         };
       }
-      const decision = evaluateAdminAuthorization(tokenCheck.user, authorizedEmails);
+      const decision = await evaluateAdminWithFirestore(tokenCheck.user, bearer);
       if (!decision.authorized) {
         return {
           authenticated: true,
@@ -259,9 +303,10 @@ export async function createServerApp(options: ServerAppOptions = {}) {
   }
 
   async function requireAdminApi(req: Request, res: Response, next: NextFunction) {
-    const ip = extractClientIp(req);
-    const ua = req.header('user-agent') || '';
-    const resolved = await resolveCallerAuth(req);
+    try {
+      const ip = extractClientIp(req);
+      const ua = req.header('user-agent') || '';
+      const resolved = await resolveCallerAuth(req);
 
     if (!resolved.authenticated || !resolved.adminContext) {
       if (resolved.authenticated && resolved.role === 'CUSTOMER') {
@@ -328,6 +373,9 @@ export async function createServerApp(options: ServerAppOptions = {}) {
 
     res.locals.adminAuth = resolved.adminContext;
     return next();
+    } catch (err) {
+      return next(err);
+    }
   }
 
   // Webhook endpoint MUST read exact raw body bytes before JSON body parser runs
@@ -466,50 +514,57 @@ export async function createServerApp(options: ServerAppOptions = {}) {
   // Server-Side Auth Session, Admin RBAC Verification, Rate Limit & Logout
   // ---------------------------------------------------------------------------
   app.post('/api/auth/session', async (req: Request, res: Response) => {
-    const authHeader = req.header('authorization') || '';
-    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-    if (!bearer) {
-      return res.status(401).json({ error: 'Authentication token required.' });
-    }
-    const tokenCheck = await verifyFirebaseIdToken({
-      idToken: bearer,
-      projectId: FIREBASE_PROJECT_ID,
-      certsProvider: options.certsProvider,
-    });
-    if (!tokenCheck.valid || !tokenCheck.user) {
-      return res.status(401).json({ error: tokenCheck.error || 'Invalid token.' });
-    }
-    const decision = evaluateAdminAuthorization(tokenCheck.user, authorizedEmails);
-    const issuedRole = sessionManager.issueSession({
-      uid: tokenCheck.user.uid,
-      email: tokenCheck.user.email,
-      role: decision.authorized ? 'ADMIN' : 'CUSTOMER',
-      rememberMe: true,
-    });
-    res.cookie(
-      AUTH_ROLE_COOKIE,
-      issuedRole.token,
-      buildCookieOptions(req, sessionManager.rememberMaxAgeMs)
-    );
-    if (!decision.authorized) {
-      const cookies = parseCookies(req.header('cookie'));
-      if (cookies[ADMIN_SESSION_COOKIE]) {
-        sessionManager.revokeSessionToken(cookies[ADMIN_SESSION_COOKIE]);
-        const isHttps = req.secure || req.header('x-forwarded-proto') === 'https';
-        res.clearCookie(ADMIN_SESSION_COOKIE, {
-          httpOnly: true,
-          secure: isHttps,
-          sameSite: isHttps ? 'none' : 'lax',
-          partitioned: isHttps,
-          path: '/',
-        });
+    try {
+      const authHeader = req.header('authorization') || '';
+      const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (!bearer) {
+        return res.status(401).json({ error: 'Authentication token required.' });
       }
+      const tokenCheck = await verifyFirebaseIdToken({
+        idToken: bearer,
+        projectId: FIREBASE_PROJECT_ID,
+        certsProvider: options.certsProvider,
+      });
+      if (!tokenCheck.valid || !tokenCheck.user) {
+        return res.status(401).json({ error: tokenCheck.error || 'Invalid token.' });
+      }
+      const decision = await evaluateAdminWithFirestore(tokenCheck.user, bearer);
+      const issuedRole = sessionManager.issueSession({
+        uid: tokenCheck.user.uid,
+        email: tokenCheck.user.email,
+        role: decision.authorized ? 'ADMIN' : 'CUSTOMER',
+        rememberMe: true,
+      });
+      res.cookie(
+        AUTH_ROLE_COOKIE,
+        issuedRole.token,
+        buildCookieOptions(req, sessionManager.rememberMaxAgeMs)
+      );
+      if (!decision.authorized) {
+        const cookies = parseCookies(req.header('cookie'));
+        if (cookies[ADMIN_SESSION_COOKIE]) {
+          sessionManager.revokeSessionToken(cookies[ADMIN_SESSION_COOKIE]);
+          const isHttps = req.secure || req.header('x-forwarded-proto') === 'https';
+          res.clearCookie(ADMIN_SESSION_COOKIE, {
+            httpOnly: true,
+            secure: isHttps,
+            sameSite: isHttps ? 'none' : 'lax',
+            partitioned: isHttps,
+            path: '/',
+          });
+        }
+      }
+      return res.json({
+        authenticated: true,
+        role: decision.authorized ? 'ADMIN' : 'CUSTOMER',
+        email: tokenCheck.user.email,
+      });
+    } catch {
+      return res.status(500).json({
+        authenticated: false,
+        error: 'Unable to synchronize authentication session.',
+      });
     }
-    return res.json({
-      authenticated: true,
-      role: decision.authorized ? 'ADMIN' : 'CUSTOMER',
-      email: tokenCheck.user.email,
-    });
   });
 
   app.post('/api/auth/logout', (req: Request, res: Response) => {
@@ -633,134 +688,146 @@ export async function createServerApp(options: ServerAppOptions = {}) {
   });
 
   app.post('/api/admin/session', async (req: Request, res: Response) => {
-    const ip = extractClientIp(req);
-    const ua = req.header('user-agent') || '';
-    const authHeader = req.header('authorization') || '';
-    const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    try {
+      const ip = extractClientIp(req);
+      const ua = req.header('user-agent') || '';
+      const authHeader = req.header('authorization') || '';
+      const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
-    if (!bearer) {
-      auditLogger.log({
-        eventType: 'unauthenticated_admin_access',
-        statusCode: 401,
-        path: req.originalUrl,
-        method: req.method,
-        ip,
-        userAgent: ua,
-        detail: 'Missing Firebase ID token during admin session creation.',
-      });
-      return res.status(401).json({
-        error: 'Authentication required. Sign in first.',
-        code: 'UNAUTHENTICATED',
-      });
-    }
+      if (!bearer) {
+        auditLogger.log({
+          eventType: 'unauthenticated_admin_access',
+          statusCode: 401,
+          path: req.originalUrl,
+          method: req.method,
+          ip,
+          userAgent: ua,
+          detail: 'Missing Firebase ID token during admin session creation.',
+        });
+        return res.status(401).json({
+          authorized: false,
+          error: 'Authentication required. Sign in first.',
+          code: 'UNAUTHENTICATED',
+        });
+      }
 
-    const tokenCheck = await verifyFirebaseIdToken({
-      idToken: bearer,
-      projectId: FIREBASE_PROJECT_ID,
-      certsProvider: options.certsProvider,
-    });
-
-    if (!tokenCheck.valid || !tokenCheck.user) {
-      auditLogger.log({
-        eventType: 'invalid_token_rejected',
-        statusCode: 401,
-        path: req.originalUrl,
-        method: req.method,
-        ip,
-        userAgent: ua,
-        detail: tokenCheck.error || 'Rejected invalid Firebase ID token.',
+      const tokenCheck = await verifyFirebaseIdToken({
+        idToken: bearer,
+        projectId: FIREBASE_PROJECT_ID,
+        certsProvider: options.certsProvider,
       });
-      return res.status(401).json({
-        error: tokenCheck.error || 'Invalid or expired Firebase session.',
-        code: 'INVALID_TOKEN',
-      });
-    }
 
-    const rateCheck = rateLimiter.checkLoginAllowed(ip, tokenCheck.user.email);
-    if (!rateCheck.allowed) {
-      res.setHeader('Retry-After', String(rateCheck.retryAfterSec));
-      return res.status(429).json({
-        error: `Too many failed attempts. Try again in ${Math.ceil(rateCheck.retryAfterSec / 60)} minute(s).`,
-        retryAfterSec: rateCheck.retryAfterSec,
-      });
-    }
+      if (!tokenCheck.valid || !tokenCheck.user) {
+        auditLogger.log({
+          eventType: 'invalid_token_rejected',
+          statusCode: 401,
+          path: req.originalUrl,
+          method: req.method,
+          ip,
+          userAgent: ua,
+          detail: tokenCheck.error || 'Rejected invalid Firebase ID token.',
+        });
+        return res.status(401).json({
+          authorized: false,
+          error: tokenCheck.error || 'Invalid or expired Firebase session.',
+          code: 'INVALID_TOKEN',
+        });
+      }
 
-    const decision = evaluateAdminAuthorization(tokenCheck.user, authorizedEmails);
-    if (!decision.authorized) {
-      // Mark browser session explicitly as CUSTOMER so direct /admin GET receives HTTP 403
-      const custRole = sessionManager.issueSession({
+      const rateCheck = rateLimiter.checkLoginAllowed(ip, tokenCheck.user.email);
+      if (!rateCheck.allowed) {
+        res.setHeader('Retry-After', String(rateCheck.retryAfterSec));
+        return res.status(429).json({
+          authorized: false,
+          error: `Too many failed attempts. Try again in ${Math.ceil(rateCheck.retryAfterSec / 60)} minute(s).`,
+          retryAfterSec: rateCheck.retryAfterSec,
+        });
+      }
+
+      const decision = await evaluateAdminWithFirestore(tokenCheck.user, bearer);
+      if (!decision.authorized) {
+        // Mark browser session explicitly as CUSTOMER so direct /admin GET receives HTTP 403
+        const custRole = sessionManager.issueSession({
+          uid: tokenCheck.user.uid,
+          email: tokenCheck.user.email,
+          role: 'CUSTOMER',
+          rememberMe: true,
+        });
+        res.cookie(
+          AUTH_ROLE_COOKIE,
+          custRole.token,
+          buildCookieOptions(req, sessionManager.rememberMaxAgeMs)
+        );
+
+        auditLogger.log({
+          eventType: 'unauthorized_admin_access',
+          statusCode: 403,
+          path: req.originalUrl,
+          method: req.method,
+          ip,
+          actorEmail: tokenCheck.user.email,
+          actorUid: tokenCheck.user.uid,
+          userAgent: ua,
+          detail: decision.reason,
+        });
+
+        return res.status(403).json({
+          authorized: false,
+          error: decision.reason,
+          code: 'ADMIN_FORBIDDEN',
+        });
+      }
+
+      const rememberMe = req.body?.rememberMe !== false;
+      rateLimiter.resetLoginFailures(ip, tokenCheck.user.email);
+
+      const adminSess = sessionManager.issueSession({
         uid: tokenCheck.user.uid,
         email: tokenCheck.user.email,
-        role: 'CUSTOMER',
-        rememberMe: true,
+        role: 'ADMIN',
+        rememberMe,
       });
-      res.cookie(
-        AUTH_ROLE_COOKIE,
-        custRole.token,
-        buildCookieOptions(req, sessionManager.rememberMaxAgeMs)
-      );
+      const adminRole = sessionManager.issueSession({
+        uid: tokenCheck.user.uid,
+        email: tokenCheck.user.email,
+        role: 'ADMIN',
+        rememberMe,
+      });
+
+      const maxAgeMs = rememberMe
+        ? sessionManager.rememberMaxAgeMs
+        : sessionManager.standardMaxAgeMs;
+
+      res.cookie(ADMIN_SESSION_COOKIE, adminSess.token, buildCookieOptions(req, maxAgeMs));
+      res.cookie(AUTH_ROLE_COOKIE, adminRole.token, buildCookieOptions(req, maxAgeMs));
 
       auditLogger.log({
-        eventType: 'unauthorized_admin_access',
-        statusCode: 403,
+        eventType: 'admin_login_success',
+        statusCode: 200,
         path: req.originalUrl,
         method: req.method,
         ip,
         actorEmail: tokenCheck.user.email,
         actorUid: tokenCheck.user.uid,
         userAgent: ua,
-        detail: decision.reason,
+        detail: 'Verified administrator session created.',
       });
 
-      return res.status(403).json({
-        error: decision.reason,
-        code: 'ADMIN_FORBIDDEN',
+      return res.json({
+        authorized: true,
+        role: 'ADMIN',
+        uid: tokenCheck.user.uid,
+        email: tokenCheck.user.email,
+        expiresAt: adminSess.payload.expiresAt,
+        idleExpiresAt: adminSess.payload.idleExpiresAt,
+      });
+    } catch {
+      return res.status(500).json({
+        authorized: false,
+        error: 'Internal authentication error while establishing admin session.',
+        code: 'SERVER_AUTH_ERROR',
       });
     }
-
-    const rememberMe = req.body?.rememberMe !== false;
-    rateLimiter.resetLoginFailures(ip, tokenCheck.user.email);
-
-    const adminSess = sessionManager.issueSession({
-      uid: tokenCheck.user.uid,
-      email: tokenCheck.user.email,
-      role: 'ADMIN',
-      rememberMe,
-    });
-    const adminRole = sessionManager.issueSession({
-      uid: tokenCheck.user.uid,
-      email: tokenCheck.user.email,
-      role: 'ADMIN',
-      rememberMe,
-    });
-
-    const maxAgeMs = rememberMe
-      ? sessionManager.rememberMaxAgeMs
-      : sessionManager.standardMaxAgeMs;
-
-    res.cookie(ADMIN_SESSION_COOKIE, adminSess.token, buildCookieOptions(req, maxAgeMs));
-    res.cookie(AUTH_ROLE_COOKIE, adminRole.token, buildCookieOptions(req, maxAgeMs));
-
-    auditLogger.log({
-      eventType: 'admin_login_success',
-      statusCode: 200,
-      path: req.originalUrl,
-      method: req.method,
-      ip,
-      actorEmail: tokenCheck.user.email,
-      actorUid: tokenCheck.user.uid,
-      userAgent: ua,
-      detail: 'Verified administrator session created.',
-    });
-
-    return res.json({
-      authorized: true,
-      role: 'ADMIN',
-      uid: tokenCheck.user.uid,
-      email: tokenCheck.user.email,
-      expiresAt: adminSess.payload.expiresAt,
-      idleExpiresAt: adminSess.payload.idleExpiresAt,
-    });
   });
 
   app.post('/api/admin/logout', async (req: Request, res: Response) => {
@@ -841,6 +908,7 @@ export async function createServerApp(options: ServerAppOptions = {}) {
     return res.json({
       adminEmail: adminAuth.email,
       role: 'ADMIN',
+      authorizedAdminEmails: authorizedEmails,
       sessionExpiresAt: adminAuth.expiresAt,
       idleExpiresAt: adminAuth.idleExpiresAt,
       activeAdminSessions: sessionManager.getActiveAdminCount(),
@@ -1773,6 +1841,31 @@ export async function createServerApp(options: ServerAppOptions = {}) {
   // Unmatched /api/* endpoints return explicit 404 JSON
   app.use('/api', (_req: Request, res: Response) => {
     return res.status(404).json({ error: 'API resource not found.' });
+  });
+
+  // Ensure JSON parse errors and unexpected errors on /api/* ALWAYS return valid JSON
+  app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (res.headersSent) {
+      return;
+    }
+    const statusErr = err as { status?: number; type?: string; message?: string };
+    if (statusErr?.type === 'entity.parse.failed' || statusErr?.status === 400) {
+      return res.status(400).json({
+        error: 'Malformed JSON request body.',
+        code: 'INVALID_JSON_BODY',
+      });
+    }
+    if (statusErr?.type === 'entity.too.large' || statusErr?.status === 413) {
+      return res.status(413).json({
+        error: 'Request payload is too large.',
+        code: 'PAYLOAD_TOO_LARGE',
+      });
+    }
+    console.error('[SHOE_BOX_API_ERROR]', statusErr?.message || 'Unexpected error');
+    return res.status(500).json({
+      error: 'Internal server error. Please try again.',
+      code: 'INTERNAL_SERVER_ERROR',
+    });
   });
 
   // ---------------------------------------------------------------------------

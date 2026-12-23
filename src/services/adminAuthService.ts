@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { auth } from '../lib/firebase';
+import { safeParseJsonResponse } from '../utils/safeFetchJson';
 
 export interface ServerAdminSessionInfo {
   authorized: boolean;
@@ -33,6 +34,7 @@ export async function adminFetch(
 ): Promise<Response> {
   const headers = new Headers(init.headers || {});
   headers.set('X-Requested-With', 'XMLHttpRequest');
+  headers.set('Accept', 'application/json');
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -63,13 +65,14 @@ export async function syncAuthRoleSession(user: User): Promise<{
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,
+        Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
       },
       credentials: 'include',
     });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { role?: 'ADMIN' | 'CUSTOMER' };
-    return { role: data.role === 'ADMIN' ? 'ADMIN' : 'CUSTOMER' };
+    const parsed = await safeParseJsonResponse<{ role?: 'ADMIN' | 'CUSTOMER' }>(res);
+    if (!parsed.ok || !parsed.data) return null;
+    return { role: parsed.data.role === 'ADMIN' ? 'ADMIN' : 'CUSTOMER' };
   } catch {
     return null;
   }
@@ -86,12 +89,13 @@ export async function establishAdminServerSession(
       headers: {
         Authorization: `Bearer ${idToken}`,
         'Content-Type': 'application/json',
+        Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
       },
       credentials: 'include',
       body: JSON.stringify({ rememberMe }),
     });
-    const data = (await res.json()) as {
+    const parsed = await safeParseJsonResponse<{
       authorized?: boolean;
       role?: 'ADMIN';
       uid?: string;
@@ -100,16 +104,22 @@ export async function establishAdminServerSession(
       idleExpiresAt?: number;
       error?: string;
       code?: string;
-    };
+    }>(res);
+    const data = parsed.data || {};
     return {
-      authorized: Boolean(res.ok && data.authorized),
-      role: res.ok && data.authorized ? 'ADMIN' : res.status === 403 ? 'CUSTOMER' : 'GUEST',
+      authorized: Boolean(parsed.ok && data.authorized),
+      role:
+        parsed.ok && data.authorized
+          ? 'ADMIN'
+          : res.status === 403
+            ? 'CUSTOMER'
+            : 'GUEST',
       statusCode: res.status,
       uid: data.uid,
       email: data.email,
       expiresAt: data.expiresAt,
       idleExpiresAt: data.idleExpiresAt,
-      error: data.error,
+      error: data.error || parsed.error,
       code: data.code,
     };
   } catch {
@@ -117,7 +127,7 @@ export async function establishAdminServerSession(
       authorized: false,
       role: 'GUEST',
       statusCode: 503,
-      error: 'Unable to verify administrator session with server.',
+      error: 'Unable to reach authentication server to verify administrator session.',
     };
   }
 }
@@ -125,7 +135,7 @@ export async function establishAdminServerSession(
 export async function verifyAdminServerSession(): Promise<ServerAdminSessionInfo> {
   try {
     const res = await adminFetch('/api/admin/session', { method: 'GET' });
-    const data = (await res.json().catch(() => ({}))) as {
+    const parsed = await safeParseJsonResponse<{
       authorized?: boolean;
       role?: 'ADMIN';
       uid?: string;
@@ -134,8 +144,9 @@ export async function verifyAdminServerSession(): Promise<ServerAdminSessionInfo
       idleExpiresAt?: number;
       error?: string;
       code?: string;
-    };
-    if (res.ok && data.authorized) {
+    }>(res);
+    const data = parsed.data || {};
+    if (parsed.ok && data.authorized) {
       return {
         authorized: true,
         role: 'ADMIN',
@@ -150,7 +161,7 @@ export async function verifyAdminServerSession(): Promise<ServerAdminSessionInfo
       authorized: false,
       role: res.status === 403 ? 'CUSTOMER' : 'GUEST',
       statusCode: res.status,
-      error: data.error,
+      error: data.error || parsed.error,
       code: data.code,
     };
   } catch {
@@ -171,15 +182,18 @@ export async function refreshAdminServerSession(): Promise<{
 }> {
   try {
     const res = await adminFetch('/api/admin/session/refresh', { method: 'POST' });
-    if (!res.ok) {
+    const parsed = await safeParseJsonResponse<{
+      expiresAt?: number;
+      idleExpiresAt?: number;
+    }>(res);
+    if (!parsed.ok || !parsed.data) {
       return { ok: false, statusCode: res.status };
     }
-    const data = (await res.json()) as { expiresAt?: number; idleExpiresAt?: number };
     return {
       ok: true,
       statusCode: 200,
-      expiresAt: data.expiresAt,
-      idleExpiresAt: data.idleExpiresAt,
+      expiresAt: parsed.data.expiresAt,
+      idleExpiresAt: parsed.data.idleExpiresAt,
     };
   } catch {
     return { ok: false, statusCode: 503 };
@@ -190,7 +204,10 @@ export async function logoutServerSession(): Promise<void> {
   try {
     await fetch('/api/admin/logout', {
       method: 'POST',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      headers: {
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
       credentials: 'include',
     });
   } catch {
@@ -202,7 +219,10 @@ export async function logoutAuthCookies(): Promise<void> {
   try {
     await fetch('/api/auth/logout', {
       method: 'POST',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      headers: {
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
       credentials: 'include',
     });
   } catch {
@@ -215,18 +235,46 @@ export async function precheckAdminLogin(email: string): Promise<{
   retryAfterSec?: number;
   remainingAttempts?: number;
   error?: string;
+  serverError?: boolean;
 }> {
-  const res = await fetch('/api/admin/auth/precheck', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  });
-  return (await res.json()) as {
-    allowed: boolean;
-    retryAfterSec?: number;
-    remainingAttempts?: number;
-    error?: string;
-  };
+  try {
+    const res = await fetch('/api/admin/auth/precheck', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ email }),
+    });
+    const parsed = await safeParseJsonResponse<{
+      allowed?: boolean;
+      retryAfterSec?: number;
+      remainingAttempts?: number;
+      error?: string;
+    }>(res);
+    if (!parsed.isJson || !parsed.data) {
+      return {
+        allowed: false,
+        serverError: true,
+        error:
+          parsed.error ||
+          'Authentication server did not return a valid JSON response.',
+      };
+    }
+    return {
+      allowed: Boolean(parsed.data.allowed),
+      retryAfterSec: parsed.data.retryAfterSec,
+      remainingAttempts: parsed.data.remainingAttempts,
+      error: parsed.data.error,
+    };
+  } catch {
+    return {
+      allowed: false,
+      serverError: true,
+      error:
+        'Unable to reach the authentication server. Verify the backend server is running and try again.',
+    };
+  }
 }
 
 export async function recordFailedAdminLogin(
@@ -237,35 +285,81 @@ export async function recordFailedAdminLogin(
   retryAfterSec?: number;
   remainingAttempts?: number;
   error?: string;
+  serverError?: boolean;
 }> {
-  const res = await fetch('/api/admin/auth/record-attempt', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, reason }),
-  });
-  return (await res.json()) as {
-    allowed: boolean;
-    retryAfterSec?: number;
-    remainingAttempts?: number;
-    error?: string;
-  };
+  try {
+    const res = await fetch('/api/admin/auth/record-attempt', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ email, reason }),
+    });
+    const parsed = await safeParseJsonResponse<{
+      allowed?: boolean;
+      retryAfterSec?: number;
+      remainingAttempts?: number;
+      error?: string;
+    }>(res);
+    if (!parsed.isJson || !parsed.data) {
+      return {
+        allowed: true,
+        serverError: true,
+      };
+    }
+    return {
+      allowed: Boolean(parsed.data.allowed),
+      retryAfterSec: parsed.data.retryAfterSec,
+      remainingAttempts: parsed.data.remainingAttempts,
+      error: parsed.data.error,
+    };
+  } catch {
+    return { allowed: true, serverError: true };
+  }
 }
 
 export async function checkAdminPasswordResetLimit(email: string): Promise<{
   allowed: boolean;
   retryAfterSec?: number;
   error?: string;
+  serverError?: boolean;
 }> {
-  const res = await fetch('/api/admin/auth/reset-check', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  });
-  return (await res.json()) as {
-    allowed: boolean;
-    retryAfterSec?: number;
-    error?: string;
-  };
+  try {
+    const res = await fetch('/api/admin/auth/reset-check', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ email }),
+    });
+    const parsed = await safeParseJsonResponse<{
+      allowed?: boolean;
+      retryAfterSec?: number;
+      error?: string;
+    }>(res);
+    if (!parsed.isJson || !parsed.data) {
+      return {
+        allowed: false,
+        serverError: true,
+        error:
+          parsed.error ||
+          'Authentication server did not return a valid JSON response.',
+      };
+    }
+    return {
+      allowed: Boolean(parsed.data.allowed),
+      retryAfterSec: parsed.data.retryAfterSec,
+      error: parsed.data.error,
+    };
+  } catch {
+    return {
+      allowed: false,
+      serverError: true,
+      error: 'Unable to reach authentication server. Please try again.',
+    };
+  }
 }
 
 export async function validateProductOnServer(payload: {
@@ -279,9 +373,11 @@ export async function validateProductOnServer(payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(data.error || `Server rejected product operation (${res.status}).`);
+  const parsed = await safeParseJsonResponse<{ error?: string }>(res);
+  if (!parsed.ok) {
+    throw new Error(
+      parsed.error || `Server rejected product operation (${res.status}).`
+    );
   }
 }
 
@@ -293,20 +389,26 @@ export async function validateOrderTransitionOnServer(payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(data.error || `Server rejected order status update (${res.status}).`);
+  const parsed = await safeParseJsonResponse<{ error?: string }>(res);
+  if (!parsed.ok) {
+    throw new Error(
+      parsed.error || `Server rejected order status update (${res.status}).`
+    );
   }
 }
 
-export async function validateInventoryAdjustmentOnServer(newTotal: number): Promise<void> {
+export async function validateInventoryAdjustmentOnServer(
+  newTotal: number
+): Promise<void> {
   const res = await adminFetch('/api/admin/inventory/validate-adjustment', {
     method: 'POST',
     body: JSON.stringify({ newTotal }),
   });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(data.error || `Server rejected inventory update (${res.status}).`);
+  const parsed = await safeParseJsonResponse<{ error?: string }>(res);
+  if (!parsed.ok) {
+    throw new Error(
+      parsed.error || `Server rejected inventory update (${res.status}).`
+    );
   }
 }
 
@@ -317,9 +419,11 @@ export async function validatePaymentSettingsOnServer(payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(data.error || `Server rejected payment settings (${res.status}).`);
+  const parsed = await safeParseJsonResponse<{ error?: string }>(res);
+  if (!parsed.ok) {
+    throw new Error(
+      parsed.error || `Server rejected payment settings (${res.status}).`
+    );
   }
 }
 
@@ -327,8 +431,10 @@ export async function verifyCustomerAuditGuardOnServer(): Promise<void> {
   const res = await adminFetch('/api/admin/customers/audit-guard', {
     method: 'GET',
   });
-  if (!res.ok) {
-    const data = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(data.error || `Unauthorized customer access (${res.status}).`);
+  const parsed = await safeParseJsonResponse<{ error?: string }>(res);
+  if (!parsed.ok) {
+    throw new Error(
+      parsed.error || `Unauthorized customer access (${res.status}).`
+    );
   }
 }

@@ -69,6 +69,70 @@ export async function checkIsAdminRecord(uid: string): Promise<boolean> {
   }
 }
 
+export interface AdminRecord {
+  uid: string;
+  email: string;
+  addedBy: string;
+  createdAt?: unknown;
+}
+
+export function subscribeAdminRecords(
+  onData: (records: AdminRecord[]) => void
+): () => void {
+  const q = query(collection(db, 'admins'), limit(50));
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((d) => ({
+          uid: d.id,
+          ...(d.data() as Omit<AdminRecord, 'uid'>),
+        }))
+      );
+    },
+    (err) => {
+      console.warn('Admin records subscription notice:', err.message);
+      onData([]);
+    }
+  );
+}
+
+export async function promoteAdminRecord(input: {
+  uid: string;
+  email: string;
+  addedBy: string;
+}): Promise<void> {
+  const safeUid = input.uid.trim();
+  const safeEmail = input.email.trim().toLowerCase();
+  const safeAddedBy = input.addedBy.trim().slice(0, 128);
+  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(safeUid)) {
+    throw new Error('Enter a valid Firebase User UID (letters, numbers, hyphens, or underscores).');
+  }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(safeEmail)) {
+    throw new Error('Enter a valid email address for the administrator.');
+  }
+  const path = `admins/${safeUid}`;
+  try {
+    await setDoc(doc(db, 'admins', safeUid), {
+      email: safeEmail,
+      addedBy: safeAddedBy,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function revokeAdminRecord(uid: string): Promise<void> {
+  const safeUid = uid.trim();
+  const path = `admins/${safeUid}`;
+  try {
+    await deleteDoc(doc(db, 'admins', safeUid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
 // -----------------------------------------------------------------------------
 // Store Settings & Homepage Config
 // -----------------------------------------------------------------------------

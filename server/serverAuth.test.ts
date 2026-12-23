@@ -250,6 +250,87 @@ test('HTTP security integration: 401 unauthenticated, 302 redirect, 403 customer
     });
     assert.equal(precheckBlocked.status, 429);
     assert.ok(Number(precheckBlocked.headers.get('retry-after') || '0') > 0);
+    assert.ok((precheckBlocked.headers.get('content-type') || '').includes('application/json'));
+    assert.ok((precheckBlocked.headers.get('x-robots-tag') || '').includes('noindex'));
+
+    // 8. Malformed JSON payload ALWAYS returns valid 400 JSON (never HTML)
+    const malformedRes = await fetch(`${baseUrl}/api/admin/auth/precheck`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{invalid-json',
+    });
+    assert.equal(malformedRes.status, 400);
+    assert.ok((malformedRes.headers.get('content-type') || '').includes('application/json'));
+    const malformedData = (await malformedRes.json()) as { code?: string };
+    assert.equal(malformedData.code, 'INVALID_JSON_BODY');
+
+    // 9. X-Robots-Tag noindex, nofollow on /admin, /admin/forbidden, /api/admin/*
+    assert.ok((directHtml.headers.get('x-robots-tag') || '').includes('noindex'));
+    assert.ok((regPage.headers.get('x-robots-tag') || '').includes('noindex'));
+    assert.ok((overviewRes.headers.get('x-robots-tag') || '').includes('noindex'));
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('Firestore-promoted verified admin can establish server session and access protected admin APIs', async () => {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const app = await createServerApp({
+    skipVite: true,
+    certsProvider: async () => ({ 'test-kid': publicPem }),
+    firestoreAdminChecker: async (uid: string) => uid === 'uid-promoted-admin',
+  });
+
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve, reject) => {
+    server.once('listening', () => resolve());
+    server.once('error', (err) => reject(err));
+  });
+  const port = (server.address() as AddressInfo).port;
+  const baseUrl = `http://127.0.0.1:${port}`;
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  const promotedJwt = signTestJwt({
+    privateKey,
+    kid: 'test-kid',
+    payload: {
+      aud: 'yarling-gadget-mlkcn',
+      iss: 'https://securetoken.google.com/yarling-gadget-mlkcn',
+      sub: 'uid-promoted-admin',
+      email: 'promoted@shoebox.store',
+      email_verified: true,
+      iat: nowSec - 30,
+      auth_time: nowSec - 30,
+      exp: nowSec + 3600,
+    },
+  });
+
+  try {
+    const sessRes = await fetch(`${baseUrl}/api/admin/session`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${promotedJwt}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ rememberMe: false }),
+    });
+    assert.equal(sessRes.status, 200);
+    const sessJson = (await sessRes.json()) as { authorized: boolean; role: string };
+    assert.equal(sessJson.authorized, true);
+    assert.equal(sessJson.role, 'ADMIN');
+
+    const cookies = extractCookieHeader(sessRes.headers.getSetCookie());
+    const overviewRes = await fetch(`${baseUrl}/api/admin/overview`, {
+      headers: { Cookie: cookies },
+    });
+    assert.equal(overviewRes.status, 200);
+    const overviewJson = (await overviewRes.json()) as {
+      adminEmail: string;
+      authorizedAdminEmails: string[];
+    };
+    assert.equal(overviewJson.adminEmail, 'promoted@shoebox.store');
+    assert.ok(Array.isArray(overviewJson.authorizedAdminEmails));
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }

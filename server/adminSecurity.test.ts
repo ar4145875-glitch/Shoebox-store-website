@@ -4,8 +4,10 @@ import crypto from 'node:crypto';
 import {
   AdminSessionManager,
   AuthRateLimiter,
+  checkFirestoreAdminRecord,
   evaluateAdminAuthorization,
   parseCookies,
+  renderHttp403HtmlPage,
   sanitizeAuditDetail,
   SecurityAuditLogger,
   verifyFirebaseIdToken,
@@ -234,4 +236,63 @@ test('SecurityAuditLogger logs events and scrubs credentials while parseCookies 
   const cookies = parseCookies('sb_admin_session=abc.123; sb_auth_role=def.456');
   assert.equal(cookies.sb_admin_session, 'abc.123');
   assert.equal(cookies.sb_auth_role, 'def.456');
+});
+
+test('Firestore promoted admin check enforces emailVerified and renderHttp403HtmlPage includes noindex/nofollow', async () => {
+  const promotedOk = evaluateAdminAuthorization(
+    {
+      uid: 'uid-promoted-1',
+      email: 'manager@shoebox.store',
+      emailVerified: true,
+      authTime: 100,
+      exp: 999999,
+    },
+    ['mirbasit804@gmail.com'],
+    { hasFirestoreAdminRecord: true }
+  );
+  assert.equal(promotedOk.authorized, true);
+  assert.equal(promotedOk.role, 'ADMIN');
+
+  const promotedUnverified = evaluateAdminAuthorization(
+    {
+      uid: 'uid-promoted-2',
+      email: 'manager@shoebox.store',
+      emailVerified: false,
+      authTime: 100,
+      exp: 999999,
+    },
+    ['mirbasit804@gmail.com'],
+    { hasFirestoreAdminRecord: true }
+  );
+  assert.equal(promotedUnverified.authorized, false);
+  assert.equal(promotedUnverified.statusCode, 403);
+
+  let calledUrl = '';
+  let calledAuth = '';
+  const existsTrue = await checkFirestoreAdminRecord({
+    projectId: 'proj-1',
+    databaseId: 'db-1',
+    uid: 'uid-abc',
+    idToken: 'tok-xyz',
+    fetchImpl: (async (url: string | URL | Request, init?: RequestInit) => {
+      calledUrl = String(url);
+      calledAuth = String((init?.headers as Record<string, string>)?.Authorization || '');
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch,
+  });
+  assert.equal(existsTrue, true);
+  assert.ok(calledUrl.includes('/projects/proj-1/databases/db-1/documents/admins/uid-abc'));
+  assert.equal(calledAuth, 'Bearer tok-xyz');
+
+  const existsFalse = await checkFirestoreAdminRecord({
+    projectId: 'proj-1',
+    databaseId: 'db-1',
+    uid: 'uid-missing',
+    idToken: 'tok-xyz',
+    fetchImpl: (async () => new Response('{}', { status: 404 })) as typeof fetch,
+  });
+  assert.equal(existsFalse, false);
+
+  const html403 = renderHttp403HtmlPage('Denied');
+  assert.ok(html403.includes('noindex, nofollow'));
 });

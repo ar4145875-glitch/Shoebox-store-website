@@ -566,6 +566,7 @@ export function AdminPage() {
           )}
           {activeTab === 'security' && (
             <AdminSecurityPanel
+              customers={customers}
               onSessionUpdated={(expiresAt, idleExpiresAt) =>
                 setSessionExpiry({ expiresAt, idleExpiresAt })
               }

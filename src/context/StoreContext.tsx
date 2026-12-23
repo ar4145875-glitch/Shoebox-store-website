@@ -143,7 +143,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const roleSync = await syncAuthRoleSession(nextUser);
         const bootstrapAdmin = Boolean(nextUser.emailVerified && isAdminEmail(nextUser.email));
         const dbAdmin = nextUser.emailVerified ? await checkIsAdminRecord(nextUser.uid) : false;
-        const serverApproved = roleSync ? roleSync.role === 'ADMIN' : true;
+        const serverApproved = roleSync?.role === 'ADMIN';
         setIsAdmin(serverApproved && (bootstrapAdmin || dbAdmin));
       } else {
         logoutAuthCookies().catch(() => {});

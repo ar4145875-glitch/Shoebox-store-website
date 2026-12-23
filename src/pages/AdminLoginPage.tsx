@@ -44,6 +44,15 @@ function formatAuthError(err: unknown): string {
   if (raw.includes('auth/popup-closed-by-user')) {
     return 'Google sign-in popup was closed before completing.';
   }
+  if (raw.includes('auth/network-request-failed')) {
+    return 'Network error while connecting to Firebase Authentication. Check your connection and try again.';
+  }
+  if (raw.includes('auth/invalid-email')) {
+    return 'Please enter a valid administrator email address.';
+  }
+  if (raw.includes('Unexpected end of JSON input') || raw.includes('not valid JSON')) {
+    return 'Authentication server returned an invalid response. Please verify the backend server is running and try again.';
+  }
   return raw;
 }
 
@@ -135,11 +144,14 @@ export function AdminLoginPage() {
     } catch (err) {
       const formatted = formatAuthError(err);
       const recorded = await recordFailedAdminLogin(trimmedEmail, formatted).catch(() => null);
-      if (recorded && !recorded.allowed && recorded.error) {
+      if (recorded && !recorded.serverError && !recorded.allowed && recorded.error) {
         setErrorMsg(recorded.error);
       } else {
         const suffix =
-          recorded && typeof recorded.remainingAttempts === 'number' && recorded.remainingAttempts > 0
+          recorded &&
+          !recorded.serverError &&
+          typeof recorded.remainingAttempts === 'number' &&
+          recorded.remainingAttempts > 0
             ? ` (${recorded.remainingAttempts} attempt${recorded.remainingAttempts === 1 ? '' : 's'} remaining)`
             : '';
         setErrorMsg(`${formatted}${suffix}`);

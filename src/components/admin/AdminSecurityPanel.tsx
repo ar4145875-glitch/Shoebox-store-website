@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -6,6 +6,8 @@ import {
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
+  UserPlus,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import {
@@ -13,10 +15,19 @@ import {
   refreshAdminServerSession,
   type SecurityAuditEventClient,
 } from '../../services/adminAuthService';
+import {
+  promoteAdminRecord,
+  revokeAdminRecord,
+  subscribeAdminRecords,
+  type AdminRecord,
+} from '../../services/storeService';
+import type { UserProfile } from '../../types';
+import { safeParseJsonResponse } from '../../utils/safeFetchJson';
 
 interface OverviewStats {
   adminEmail: string;
   role: string;
+  authorizedAdminEmails?: string[];
   sessionExpiresAt: number;
   idleExpiresAt: number;
   activeAdminSessions: number;
@@ -29,16 +40,25 @@ interface OverviewStats {
 type LogFilter = 'ALL' | '403' | '401' | '429' | 'AUTH';
 
 export function AdminSecurityPanel({
+  customers = [],
   onSessionUpdated,
 }: {
+  customers?: UserProfile[];
   onSessionUpdated?: (expiresAt: number, idleExpiresAt: number) => void;
 }) {
-  const { showToast } = useStore();
+  const { user, showToast } = useStore();
   const [overview, setOverview] = useState<OverviewStats | null>(null);
   const [logs, setLogs] = useState<SecurityAuditEventClient[]>([]);
+  const [promotedAdmins, setPromotedAdmins] = useState<AdminRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<LogFilter>('ALL');
   const [refreshingSession, setRefreshingSession] = useState(false);
+
+  const [selectedCustomerUid, setSelectedCustomerUid] = useState('');
+  const [promoteUid, setPromoteUid] = useState('');
+  const [promoteEmail, setPromoteEmail] = useState('');
+  const [promoting, setPromoting] = useState(false);
+  const [revokingUid, setRevokingUid] = useState<string | null>(null);
 
   const loadSecurityData = useCallback(async () => {
     setLoading(true);
@@ -47,13 +67,21 @@ export function AdminSecurityPanel({
         adminFetch('/api/admin/overview', { method: 'GET' }),
         adminFetch('/api/admin/security-logs', { method: 'GET' }),
       ]);
-      if (ovRes.ok) {
-        const ovData = (await ovRes.json()) as OverviewStats;
-        setOverview(ovData);
+      const [ovParsed, logParsed] = await Promise.all([
+        safeParseJsonResponse<OverviewStats>(ovRes),
+        safeParseJsonResponse<{ logs?: SecurityAuditEventClient[] }>(logRes),
+      ]);
+      if (ovParsed.ok && ovParsed.data) {
+        setOverview(ovParsed.data);
       }
-      if (logRes.ok) {
-        const logData = (await logRes.json()) as { logs?: SecurityAuditEventClient[] };
-        setLogs(Array.isArray(logData.logs) ? logData.logs : []);
+      if (logParsed.ok && logParsed.data) {
+        setLogs(Array.isArray(logParsed.data.logs) ? logParsed.data.logs : []);
+      }
+      if (!ovParsed.ok || !logParsed.ok) {
+        showToast(
+          ovParsed.error || logParsed.error || 'Unable to load full server security status.',
+          'error'
+        );
       }
     } catch {
       showToast('Failed to load server security audit telemetry.', 'error');
@@ -65,6 +93,11 @@ export function AdminSecurityPanel({
   useEffect(() => {
     void loadSecurityData();
   }, [loadSecurityData]);
+
+  useEffect(() => {
+    const unsub = subscribeAdminRecords(setPromotedAdmins);
+    return unsub;
+  }, []);
 
   const handleExtendSession = async () => {
     setRefreshingSession(true);
@@ -79,6 +112,64 @@ export function AdminSecurityPanel({
       }
     } finally {
       setRefreshingSession(false);
+    }
+  };
+
+  const handleCustomerPick = (uid: string) => {
+    setSelectedCustomerUid(uid);
+    const match = customers.find((c) => c.uid === uid);
+    if (match) {
+      setPromoteUid(match.uid);
+      setPromoteEmail(match.email);
+    } else {
+      setPromoteUid('');
+      setPromoteEmail('');
+    }
+  };
+
+  const handlePromoteAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!promoteUid.trim() || !promoteEmail.trim()) {
+      showToast('Select a registered account or enter both UID and verified email.', 'error');
+      return;
+    }
+    setPromoting(true);
+    try {
+      await promoteAdminRecord({
+        uid: promoteUid,
+        email: promoteEmail,
+        addedBy: user?.email || overview?.adminEmail || 'owner',
+      });
+      setSelectedCustomerUid('');
+      setPromoteUid('');
+      setPromoteEmail('');
+      showToast('Account promoted to ADMIN role. They must have a verified email to sign in.', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Unable to promote account to ADMIN role.',
+        'error'
+      );
+    } finally {
+      setPromoting(false);
+    }
+  };
+
+  const handleRevokeAdmin = async (target: AdminRecord) => {
+    if (target.uid === user?.uid) {
+      showToast('You cannot revoke your own active administrator record.', 'error');
+      return;
+    }
+    setRevokingUid(target.uid);
+    try {
+      await revokeAdminRecord(target.uid);
+      showToast(`Removed promoted ADMIN access for ${target.email}.`, 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Unable to revoke administrator record.',
+        'error'
+      );
+    } finally {
+      setRevokingUid(null);
     }
   };
 
@@ -184,6 +275,165 @@ export function AdminSecurityPanel({
         </div>
       </div>
 
+      {/* Authorized Admin Accounts & Role Promotion */}
+      <div className="bg-white border border-[#DCE7F5] rounded-2xl p-5 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <UserPlus className="w-4 h-4 text-[#1D4ED8]" />
+            <div>
+              <h3 className="font-display text-sm font-bold text-[#0B1530]">
+                Authorized Administrators &amp; Role Promotion
+              </h3>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Promote an existing verified account to ADMIN without hardcoding passwords. Public admin signup remains disabled.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="space-y-3">
+            <div className="bg-[#F4F8FF] border border-[#DCE7F5] rounded-xl p-4 space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                Primary Server-Authorized Owners
+              </p>
+              <div className="space-y-1.5">
+                {(overview?.authorizedAdminEmails || []).length === 0 ? (
+                  <p className="text-xs text-zinc-500">Loading authorized owner list...</p>
+                ) : (
+                  (overview?.authorizedAdminEmails || []).map((em) => (
+                    <div
+                      key={em}
+                      className="flex items-center justify-between text-xs bg-white border border-[#DCE7F5] rounded-lg px-3 py-2"
+                    >
+                      <span className="font-medium text-[#0B1530]">{em}</span>
+                      <span className="text-[11px] font-semibold text-emerald-700">
+                        Owner Email
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+              <p className="text-[11px] text-zinc-500 leading-relaxed">
+                Additional owners can also be configured via the server-side <code className="font-mono bg-white px-1 py-0.5 rounded border border-[#DCE7F5]">ADMIN_EMAILS</code> environment variable.
+              </p>
+            </div>
+
+            <div className="border border-[#DCE7F5] rounded-xl p-4 space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                Promoted Database Admins ({promotedAdmins.length})
+              </p>
+              {promotedAdmins.length === 0 ? (
+                <p className="text-xs text-zinc-500">
+                  No additional accounts promoted yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {promotedAdmins.map((rec) => (
+                    <div
+                      key={rec.uid}
+                      className="flex items-center justify-between gap-3 text-xs border border-[#DCE7F5] rounded-lg px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#0B1530] truncate">{rec.email}</p>
+                        <p className="text-[11px] text-zinc-500 font-mono truncate">
+                          UID: {rec.uid}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={revokingUid === rec.uid || rec.uid === user?.uid}
+                        onClick={() => void handleRevokeAdmin(rec)}
+                        aria-label={`Remove admin role for ${rec.email}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50 border border-red-200 rounded-lg disabled:opacity-40"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>{revokingUid === rec.uid ? 'Removing...' : 'Revoke'}</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <form
+            onSubmit={handlePromoteAdmin}
+            className="border border-[#DCE7F5] rounded-xl p-4 space-y-3 bg-[#F4F8FF]/50"
+          >
+            <p className="text-xs font-bold text-[#0B1530]">Promote Existing User to ADMIN</p>
+            {customers.length > 0 && (
+              <div>
+                <label
+                  htmlFor="promote-customer-select"
+                  className="block text-[11px] font-semibold text-zinc-600 mb-1"
+                >
+                  Select Registered User (Optional)
+                </label>
+                <select
+                  id="promote-customer-select"
+                  value={selectedCustomerUid}
+                  onChange={(e) => handleCustomerPick(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-[#DCE7F5] rounded-lg text-xs focus:outline-none focus:border-[#1D4ED8]"
+                >
+                  <option value="">Choose an existing user...</option>
+                  {customers.map((c) => (
+                    <option key={c.uid} value={c.uid}>
+                      {c.name} ({c.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor="promote-uid"
+                className="block text-[11px] font-semibold text-zinc-600 mb-1"
+              >
+                Firebase User UID
+              </label>
+              <input
+                id="promote-uid"
+                type="text"
+                required
+                value={promoteUid}
+                onChange={(e) => setPromoteUid(e.target.value)}
+                placeholder="Paste verified user UID"
+                className="w-full px-3 py-2 bg-white border border-[#DCE7F5] rounded-lg text-xs font-mono focus:outline-none focus:border-[#1D4ED8]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="promote-email"
+                className="block text-[11px] font-semibold text-zinc-600 mb-1"
+              >
+                Verified Email Address
+              </label>
+              <input
+                id="promote-email"
+                type="email"
+                required
+                value={promoteEmail}
+                onChange={(e) => setPromoteEmail(e.target.value)}
+                placeholder="owner@example.com"
+                className="w-full px-3 py-2 bg-white border border-[#DCE7F5] rounded-lg text-xs focus:outline-none focus:border-[#1D4ED8]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={promoting}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>{promoting ? 'Promoting...' : 'Grant ADMIN Role'}</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
       {/* Safeguards Checklist */}
       <div className="bg-white border border-[#DCE7F5] rounded-2xl p-5 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
         <div className="flex items-start gap-2.5">
@@ -198,9 +448,9 @@ export function AdminSecurityPanel({
         <div className="flex items-start gap-2.5">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold text-[#0B1530]">Public Admin Signup Disabled</p>
+            <p className="font-semibold text-[#0B1530]">Search Engine Privacy (noindex)</p>
             <p className="text-zinc-500 mt-0.5">
-              Self-registration, client role tampering, and privilege escalation are blocked across API and Firestore rules.
+              Admin and login pages send noindex/nofollow headers and meta tags so they stay out of search results.
             </p>
           </div>
         </div>

@@ -239,9 +239,39 @@ export function getAuthorizedAdminEmails(envAdminEmails = process.env.ADMIN_EMAI
   return Array.from(new Set([...DEFAULT_AUTHORIZED_ADMIN_EMAILS, ...fromEnv]));
 }
 
+export async function checkFirestoreAdminRecord(params: {
+  projectId: string;
+  databaseId: string;
+  uid: string;
+  idToken: string;
+  fetchImpl?: typeof fetch;
+}): Promise<boolean> {
+  const { projectId, databaseId, uid, idToken } = params;
+  if (!projectId || !databaseId || !uid || !idToken) {
+    return false;
+  }
+  const safeDb = encodeURIComponent(databaseId);
+  const safeUid = encodeURIComponent(uid);
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${safeDb}/documents/admins/${safeUid}`;
+  const runFetch = params.fetchImpl || fetch;
+  try {
+    const res = await runFetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        Accept: 'application/json',
+      },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function evaluateAdminAuthorization(
   user: VerifiedFirebaseUser | null | undefined,
-  authorizedEmails: string[] = getAuthorizedAdminEmails()
+  authorizedEmails: string[] = getAuthorizedAdminEmails(),
+  options?: { hasFirestoreAdminRecord?: boolean }
 ): AdminAuthDecision {
   if (!user || !user.uid) {
     return {
@@ -266,8 +296,9 @@ export function evaluateAdminAuthorization(
   const claimAllowed =
     user.isAdminClaim === true ||
     (user.customRole || '').toUpperCase() === 'ADMIN';
+  const firestorePromoted = options?.hasFirestoreAdminRecord === true;
 
-  if (!emailAllowed && !claimAllowed) {
+  if (!emailAllowed && !claimAllowed && !firestorePromoted) {
     return {
       authorized: false,
       statusCode: 403,
@@ -737,6 +768,7 @@ export function renderHttp403HtmlPage(detail?: string): string {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
     <title>403 Forbidden — SHOE BOX</title>
     <style>
       body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: linear-gradient(135deg, #F4F8FF, #E0F2FE); color: #0B1530; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
