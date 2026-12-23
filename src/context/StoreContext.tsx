@@ -3,6 +3,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import {
   checkIsAdminRecord,
+  ensurePrimaryAdminRecord,
   subscribeCategories,
   subscribeHomepageConfig,
   subscribePublishedProducts,
@@ -144,7 +145,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         const bootstrapAdmin = Boolean(nextUser.emailVerified && isAdminEmail(nextUser.email));
         const dbAdmin = nextUser.emailVerified ? await checkIsAdminRecord(nextUser.uid) : false;
         const serverApproved = roleSync?.role === 'ADMIN';
-        setIsAdmin(serverApproved && (bootstrapAdmin || dbAdmin));
+        const verifiedAdmin = serverApproved && (bootstrapAdmin || dbAdmin);
+        if (verifiedAdmin && bootstrapAdmin && !dbAdmin) {
+          ensurePrimaryAdminRecord(nextUser).catch(() => {});
+        }
+        setIsAdmin(verifiedAdmin);
       } else {
         logoutAuthCookies().catch(() => {});
         setIsAdmin(false);

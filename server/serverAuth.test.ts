@@ -273,6 +273,60 @@ test('HTTP security integration: 401 unauthenticated, 302 redirect, 403 customer
   }
 });
 
+test('first-time owner setup gate allows mirbasit804@gmail.com and rejects customer emails with HTTP 403 JSON', async () => {
+  const { publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const app = await createServerApp({
+    skipVite: true,
+    certsProvider: async () => ({ 'test-kid': publicPem }),
+  });
+
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve, reject) => {
+    server.once('listening', () => resolve());
+    server.once('error', (err) => reject(err));
+  });
+  const addr = server.address();
+  const baseUrl = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+
+  try {
+    const ownerSetupInvalid = await fetch(`${baseUrl}/api/admin/auth/owner-setup-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'not-an-email' }),
+    });
+    assert.equal(ownerSetupInvalid.status, 400);
+    assert.ok((ownerSetupInvalid.headers.get('content-type') || '').includes('application/json'));
+    assert.ok((ownerSetupInvalid.headers.get('x-robots-tag') || '').includes('noindex'));
+
+    const ownerSetupBlocked = await fetch(`${baseUrl}/api/admin/auth/owner-setup-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'customer@example.com' }),
+    });
+    assert.equal(ownerSetupBlocked.status, 403);
+    assert.ok((ownerSetupBlocked.headers.get('content-type') || '').includes('application/json'));
+    assert.ok((ownerSetupBlocked.headers.get('x-robots-tag') || '').includes('noindex'));
+    const blockedBody = (await ownerSetupBlocked.json()) as { allowed: boolean; code?: string };
+    assert.equal(blockedBody.allowed, false);
+    assert.equal(blockedBody.code, 'OWNER_SETUP_FORBIDDEN');
+
+    const ownerSetupOk = await fetch(`${baseUrl}/api/admin/auth/owner-setup-check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'mirbasit804@gmail.com' }),
+    });
+    assert.equal(ownerSetupOk.status, 200);
+    assert.ok((ownerSetupOk.headers.get('content-type') || '').includes('application/json'));
+    assert.ok((ownerSetupOk.headers.get('x-robots-tag') || '').includes('noindex'));
+    const okBody = (await ownerSetupOk.json()) as { allowed: boolean; email?: string };
+    assert.equal(okBody.allowed, true);
+    assert.equal(okBody.email, 'mirbasit804@gmail.com');
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
 test('Firestore-promoted verified admin can establish server session and access protected admin APIs', async () => {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();

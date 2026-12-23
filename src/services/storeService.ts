@@ -133,6 +133,32 @@ export async function revokeAdminRecord(uid: string): Promise<void> {
   }
 }
 
+export async function ensurePrimaryAdminRecord(user: {
+  uid: string;
+  email?: string | null;
+  emailVerified?: boolean;
+}): Promise<boolean> {
+  const safeEmail = (user.email || '').trim().toLowerCase();
+  if (!user.emailVerified || !safeEmail) {
+    return false;
+  }
+  const refDoc = doc(db, 'admins', user.uid);
+  try {
+    const existing = await getDoc(refDoc);
+    if (existing.exists()) {
+      return true;
+    }
+    await setDoc(refDoc, {
+      email: safeEmail,
+      addedBy: 'owner-bootstrap',
+      createdAt: serverTimestamp(),
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // -----------------------------------------------------------------------------
 // Store Settings & Homepage Config
 // -----------------------------------------------------------------------------

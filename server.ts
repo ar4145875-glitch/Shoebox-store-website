@@ -670,6 +670,62 @@ export async function createServerApp(options: ServerAppOptions = {}) {
     return res.json({ allowed: true });
   });
 
+  // Restrict first-time owner account setup strictly to authorized owner emails (never stores/accepts passwords)
+  app.post('/api/admin/auth/owner-setup-check', (req: Request, res: Response) => {
+    const ip = extractClientIp(req);
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        allowed: false,
+        error: 'Enter a valid email address.',
+        code: 'INVALID_EMAIL',
+      });
+    }
+    const rateCheck = rateLimiter.checkLoginAllowed(ip, email);
+    if (!rateCheck.allowed) {
+      res.setHeader('Retry-After', String(rateCheck.retryAfterSec));
+      return res.status(429).json({
+        allowed: false,
+        retryAfterSec: rateCheck.retryAfterSec,
+        error: `Too many attempts. Try again in ${Math.ceil(rateCheck.retryAfterSec / 60)} minute(s).`,
+        code: 'RATE_LIMITED',
+      });
+    }
+    if (!authorizedEmails.includes(email)) {
+      rateLimiter.recordLoginFailure(ip, email);
+      auditLogger.log({
+        eventType: 'unauthorized_admin_access',
+        statusCode: 403,
+        path: req.originalUrl,
+        method: req.method,
+        ip,
+        actorEmail: email,
+        userAgent: req.header('user-agent') || '',
+        detail: 'Blocked non-owner email from first-time administrator setup.',
+      });
+      return res.status(403).json({
+        allowed: false,
+        error:
+          'First-time admin setup is restricted to the official SHOE BOX store owner account. Customer accounts remain normal users.',
+        code: 'OWNER_SETUP_FORBIDDEN',
+      });
+    }
+    auditLogger.log({
+      eventType: 'admin_password_reset_requested',
+      statusCode: 200,
+      path: req.originalUrl,
+      method: req.method,
+      ip,
+      actorEmail: email,
+      userAgent: req.header('user-agent') || '',
+      detail: 'Authorized owner initiated first-time account provisioning check.',
+    });
+    return res.json({
+      allowed: true,
+      email,
+    });
+  });
+
   // Block any public admin registration route explicitly
   app.all('/api/admin/register', (req: Request, res: Response) => {
     auditLogger.log({

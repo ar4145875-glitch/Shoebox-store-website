@@ -362,6 +362,50 @@ export async function checkAdminPasswordResetLimit(email: string): Promise<{
   }
 }
 
+export async function checkOwnerSetupAllowed(email: string): Promise<{
+  allowed: boolean;
+  statusCode: number;
+  error?: string;
+  serverError?: boolean;
+}> {
+  try {
+    const res = await fetch('/api/admin/auth/owner-setup-check', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ email }),
+    });
+    const parsed = await safeParseJsonResponse<{
+      allowed?: boolean;
+      error?: string;
+    }>(res);
+    if (!parsed.isJson || !parsed.data) {
+      return {
+        allowed: false,
+        statusCode: res.status,
+        serverError: true,
+        error:
+          parsed.error ||
+          'Authentication server did not return a valid JSON response.',
+      };
+    }
+    return {
+      allowed: Boolean(parsed.ok && parsed.data.allowed),
+      statusCode: res.status,
+      error: parsed.data.error,
+    };
+  } catch {
+    return {
+      allowed: false,
+      statusCode: 503,
+      serverError: true,
+      error: 'Unable to reach authentication server. Verify the backend server is running and try again.',
+    };
+  }
+}
+
 export async function validateProductOnServer(payload: {
   name: string;
   sku: string;

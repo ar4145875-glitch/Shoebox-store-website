@@ -13,7 +13,10 @@ import { Admin403View } from '../components/Admin403View';
 import { BrandLogo } from '../components/BrandLogo';
 import { useStore } from '../context/StoreContext';
 import {
+  auth,
   logoutUser,
+  registerWithEmail,
+  resendVerificationEmail,
   sendPasswordReset,
   setAuthPersistence,
   signInWithEmail,
@@ -21,10 +24,13 @@ import {
 } from '../lib/firebase';
 import {
   checkAdminPasswordResetLimit,
+  checkOwnerSetupAllowed,
   establishAdminServerSession,
   precheckAdminLogin,
   recordFailedAdminLogin,
 } from '../services/adminAuthService';
+import { ensurePrimaryAdminRecord } from '../services/storeService';
+import { isAdminEmail, OFFICIAL_EMAIL } from '../utils/commerce';
 
 function formatAuthError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
@@ -50,6 +56,12 @@ function formatAuthError(err: unknown): string {
   if (raw.includes('auth/invalid-email')) {
     return 'Please enter a valid administrator email address.';
   }
+  if (raw.includes('auth/email-already-in-use')) {
+    return 'This owner account already exists in Firebase Authentication. Sign in with your password, use Forgot Password, or continue with Google.';
+  }
+  if (raw.includes('auth/weak-password')) {
+    return 'Choose a stronger password (at least 8 characters recommended).';
+  }
   if (raw.includes('Unexpected end of JSON input') || raw.includes('not valid JSON')) {
     return 'Authentication server returned an invalid response. Please verify the backend server is running and try again.';
   }
@@ -72,6 +84,17 @@ export function AdminLoginPage() {
   const [forbiddenReason, setForbiddenReason] = useState<string | null>(null);
 
   const [forgotMode, setForgotMode] = useState(false);
+  const [setupMode, setSetupMode] = useState(false);
+  const [setupEmail, setSetupEmail] = useState(OFFICIAL_EMAIL);
+  const [setupPassword, setSetupPassword] = useState('');
+  const [setupConfirmPassword, setSetupConfirmPassword] = useState('');
+  const [setupLoading, setSetupLoading] = useState(false);
+  const [setupMessage, setSetupMessage] = useState('');
+
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [checkingVerification, setCheckingVerification] = useState(false);
+
   const [resetEmail, setResetEmail] = useState('');
   const [resetSending, setResetSending] = useState(false);
   const [resetMessage, setResetMessage] = useState('');
@@ -91,16 +114,19 @@ export function AdminLoginPage() {
     return <Navigate to="/admin" replace />;
   }
 
-  if ((user && !isAdmin) || forbiddenReason) {
-    return (
-      <Admin403View
-        email={user?.email}
-        reason={
-          forbiddenReason ||
-          'Customer accounts do not have permission to access SHOE BOX Store Administration.'
-        }
-      />
-    );
+  if ((user && !isAdmin && !pendingVerificationEmail && !setupMessage) || forbiddenReason) {
+    const isUnverifiedOwner = Boolean(user && !user.emailVerified && isAdminEmail(user.email));
+    if (!isUnverifiedOwner) {
+      return (
+        <Admin403View
+          email={user?.email}
+          reason={
+            forbiddenReason ||
+            'Customer accounts do not have permission to access SHOE BOX Store Administration.'
+          }
+        />
+      );
+    }
   }
 
   const handleEmailLogin = async (e: React.FormEvent) => {
@@ -128,6 +154,15 @@ export function AdminLoginPage() {
       const serverRes = await establishAdminServerSession(cred.user, rememberMe);
 
       if (!serverRes.authorized) {
+        if (
+          serverRes.statusCode === 403 &&
+          !cred.user.emailVerified &&
+          isAdminEmail(cred.user.email)
+        ) {
+          setPendingVerificationEmail(cred.user.email || trimmedEmail);
+          setErrorMsg('');
+          return;
+        }
         if (serverRes.statusCode === 403) {
           setForbiddenReason(
             serverRes.error || 'Forbidden: Administrator role is required.'
@@ -137,6 +172,10 @@ export function AdminLoginPage() {
         await logoutUser().catch(() => {});
         setErrorMsg(serverRes.error || 'Unable to verify administrator privileges.');
         return;
+      }
+
+      if (cred.user.emailVerified && isAdminEmail(cred.user.email)) {
+        await ensurePrimaryAdminRecord(cred.user).catch(() => {});
       }
 
       showToast('Signed in to SHOE BOX Admin.', 'success');
@@ -190,6 +229,10 @@ export function AdminLoginPage() {
         return;
       }
 
+      if (cred.user.emailVerified && isAdminEmail(cred.user.email)) {
+        await ensurePrimaryAdminRecord(cred.user).catch(() => {});
+      }
+
       showToast('Signed in with Google Admin.', 'success');
       navigate('/admin', { replace: true });
     } catch (err) {
@@ -198,6 +241,95 @@ export function AdminLoginPage() {
       setErrorMsg(formatted);
     } finally {
       setGoogleLoading(false);
+    }
+  };
+
+  const handleOwnerSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSetupMessage('');
+    const targetEmail = setupEmail.trim().toLowerCase();
+    if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      setErrorMsg('Enter the authorized store owner email address.');
+      return;
+    }
+    if (setupPassword.length < 8) {
+      setErrorMsg('Choose a strong password with at least 8 characters.');
+      return;
+    }
+    if (setupPassword !== setupConfirmPassword) {
+      setErrorMsg('Passwords do not match.');
+      return;
+    }
+
+    setSetupLoading(true);
+    try {
+      const allowedCheck = await checkOwnerSetupAllowed(targetEmail);
+      if (!allowedCheck.allowed) {
+        setErrorMsg(
+          allowedCheck.error ||
+            'First-time owner setup is restricted to authorized store owner accounts.'
+        );
+        return;
+      }
+
+      await setAuthPersistence(rememberMe);
+      await registerWithEmail('SHOE BOX Owner', targetEmail, setupPassword);
+      setSetupPassword('');
+      setSetupConfirmPassword('');
+      setPendingVerificationEmail(targetEmail);
+      setSetupMessage(
+        `Owner account created and verification email sent to ${targetEmail}. Open the link in your inbox, then click "I've Verified — Enter Admin".`
+      );
+      setSetupMode(false);
+    } catch (err) {
+      setErrorMsg(formatAuthError(err));
+    } finally {
+      setSetupLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setErrorMsg('');
+    setResendingVerification(true);
+    try {
+      await resendVerificationEmail();
+      showToast('Verification email resent. Check your inbox and spam folder.', 'success');
+    } catch (err) {
+      setErrorMsg(formatAuthError(err));
+    } finally {
+      setResendingVerification(false);
+    }
+  };
+
+  const handleRecheckVerification = async () => {
+    setErrorMsg('');
+    setCheckingVerification(true);
+    try {
+      const current = auth.currentUser;
+      if (!current) {
+        setPendingVerificationEmail(null);
+        setErrorMsg('Sign in again after verifying your email address.');
+        return;
+      }
+      await current.reload();
+      const refreshedUser = auth.currentUser;
+      if (!refreshedUser || !refreshedUser.emailVerified) {
+        setErrorMsg('Email is not verified yet. Open the verification link sent to your inbox first.');
+        return;
+      }
+      const serverRes = await establishAdminServerSession(refreshedUser, rememberMe);
+      if (!serverRes.authorized) {
+        setErrorMsg(serverRes.error || 'Unable to verify administrator session.');
+        return;
+      }
+      await ensurePrimaryAdminRecord(refreshedUser).catch(() => {});
+      showToast('Email verified! Welcome to SHOE BOX Admin.', 'success');
+      navigate('/admin', { replace: true });
+    } catch (err) {
+      setErrorMsg(formatAuthError(err));
+    } finally {
+      setCheckingVerification(false);
     }
   };
 
@@ -250,12 +382,22 @@ export function AdminLoginPage() {
             <BrandLogo logoUrl={settings.logoUrl} storeName={settings.storeName} size="lg" />
             <div>
               <h1 className="font-display text-2xl font-bold tracking-tight text-[#0B1530]">
-                {forgotMode ? 'Reset Admin Password' : 'Welcome back'}
+                {pendingVerificationEmail || (user && !user.emailVerified && isAdminEmail(user.email))
+                  ? 'Verify Owner Email'
+                  : setupMode
+                    ? 'First-Time Owner Setup'
+                    : forgotMode
+                      ? 'Reset Admin Password'
+                      : 'Welcome back'}
               </h1>
               <p className="text-xs text-zinc-500 mt-1">
-                {forgotMode
-                  ? 'Enter your administrator email to receive a reset link.'
-                  : 'SHOE BOX Store Administration Portal'}
+                {pendingVerificationEmail || (user && !user.emailVerified && isAdminEmail(user.email))
+                  ? 'Email verification is required before ADMIN access is granted.'
+                  : setupMode
+                    ? `Provision ${OFFICIAL_EMAIL} with your own private password.`
+                    : forgotMode
+                      ? 'Enter your administrator email to receive a reset link.'
+                      : 'SHOE BOX Store Administration Portal'}
               </p>
             </div>
           </div>
@@ -287,6 +429,15 @@ export function AdminLoginPage() {
             </div>
           )}
 
+          {setupMessage && (
+            <div
+              role="status"
+              className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed"
+            >
+              {setupMessage}
+            </div>
+          )}
+
           {resetMessage && (
             <div
               role="status"
@@ -296,7 +447,142 @@ export function AdminLoginPage() {
             </div>
           )}
 
-          {forgotMode ? (
+          {pendingVerificationEmail || (user && !user.emailVerified && isAdminEmail(user.email)) ? (
+            <div className="space-y-3">
+              <div className="p-3.5 rounded-xl bg-[#F4F8FF] border border-[#DCE7F5] text-xs text-zinc-700 leading-relaxed">
+                Signed in as <strong className="text-[#0B1530]">{pendingVerificationEmail || user?.email}</strong>.
+                Click the verification link sent to your inbox, then continue below.
+              </div>
+              <button
+                type="button"
+                disabled={checkingVerification}
+                onClick={() => void handleRecheckVerification()}
+                className="w-full py-3 px-4 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-semibold uppercase tracking-wider rounded-lg transition-colors flex items-center justify-center gap-2"
+              >
+                {checkingVerification && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{checkingVerification ? 'Checking...' : "I've Verified — Enter Admin"}</span>
+              </button>
+              <button
+                type="button"
+                disabled={resendingVerification}
+                onClick={() => void handleResendVerification()}
+                className="w-full py-2.5 px-4 border border-[#DCE7F5] bg-white hover:bg-[#F4F8FF] disabled:opacity-60 text-[#0B1530] text-xs font-semibold rounded-lg transition-colors"
+              >
+                {resendingVerification ? 'Resending...' : 'Resend Verification Email'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await logoutUser().catch(() => {});
+                  setPendingVerificationEmail(null);
+                  setSetupMessage('');
+                }}
+                className="w-full py-2 text-xs font-semibold text-zinc-600 hover:text-[#0B1530] transition-colors"
+              >
+                Sign Out &amp; Return to Login
+              </button>
+            </div>
+          ) : setupMode ? (
+            <form onSubmit={handleOwnerSetup} className="space-y-4">
+              <div className="p-3 rounded-xl bg-[#F4F8FF] border border-[#DCE7F5] text-[11px] text-zinc-600 leading-relaxed">
+                Restricted strictly to the official store owner account (<strong className="text-[#0B1530]">{OFFICIAL_EMAIL}</strong>). Choose your own password — no credentials are stored in code.
+              </div>
+              <div>
+                <label
+                  htmlFor="owner-setup-email"
+                  className="block text-xs font-semibold text-[#0B1530] mb-1.5"
+                >
+                  Official Owner Email
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="owner-setup-email"
+                    type="email"
+                    required
+                    value={setupEmail}
+                    onChange={(e) => setSetupEmail(e.target.value)}
+                    placeholder={OFFICIAL_EMAIL}
+                    className="w-full pl-10 pr-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="owner-setup-password"
+                  className="block text-xs font-semibold text-[#0B1530] mb-1.5"
+                >
+                  Create Password (min. 8 characters)
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="owner-setup-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={setupPassword}
+                    onChange={(e) => setSetupPassword(e.target.value)}
+                    placeholder="Choose a strong password"
+                    className="w-full pl-10 pr-10 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-[#0B1530] p-0.5"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="owner-setup-confirm"
+                  className="block text-xs font-semibold text-[#0B1530] mb-1.5"
+                >
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="owner-setup-confirm"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={setupConfirmPassword}
+                    onChange={(e) => setSetupConfirmPassword(e.target.value)}
+                    placeholder="Re-enter your password"
+                    className="w-full pl-10 pr-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={setupLoading}
+                className="w-full py-3 px-4 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-semibold uppercase tracking-wider rounded-lg transition-colors flex items-center justify-center gap-2"
+              >
+                {setupLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{setupLoading ? 'Provisioning Owner...' : 'Activate Owner Account'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSetupMode(false);
+                  setErrorMsg('');
+                }}
+                className="w-full py-2 text-xs font-semibold text-zinc-600 hover:text-[#0B1530] transition-colors"
+              >
+                Return to Sign In
+              </button>
+            </form>
+          ) : forgotMode ? (
             <form onSubmit={handlePasswordReset} className="space-y-4">
               <div>
                 <label
@@ -445,6 +731,22 @@ export function AdminLoginPage() {
                 {googleLoading && <Loader2 className="w-4 h-4 animate-spin text-[#1D4ED8]" />}
                 <span>Continue with Google</span>
               </button>
+
+              <div className="pt-2 border-t border-[#DCE7F5] text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSetupMode(true);
+                    setForgotMode(false);
+                    setSetupEmail(email.trim() || OFFICIAL_EMAIL);
+                    setErrorMsg('');
+                    setSetupMessage('');
+                  }}
+                  className="text-xs font-semibold text-[#1D4ED8] hover:underline"
+                >
+                  First-time owner setup ({OFFICIAL_EMAIL})?
+                </button>
+              </div>
             </div>
           )}
         </div>

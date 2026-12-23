@@ -117,6 +117,13 @@ export async function registerWithEmail(name: string, email: string, password: s
   return cred;
 }
 
+export async function resendVerificationEmail() {
+  if (!auth.currentUser) {
+    throw new Error('Sign in first to resend a verification email.');
+  }
+  return sendEmailVerification(auth.currentUser);
+}
+
 export async function logoutUser() {
   return signOut(auth);
 }
