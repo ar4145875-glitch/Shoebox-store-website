@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { apiUrl } from '../utils/apiUrl';
 import { formatCurrency } from '../utils/commerce';
 
 export interface ActiveQrSession {
@@ -103,7 +104,7 @@ export function DynamicUpiQrScreen({
     setCheckingNow(true);
     try {
       const res = await fetch(
-        `/api/payments/qr-status/${encodeURIComponent(session.qrCodeId)}`
+        apiUrl(`/api/payments/qr-status/${encodeURIComponent(session.qrCodeId)}`)
       );
       const data = (await res.json()) as {
         status?: 'Pending' | 'Successful' | 'Failed' | 'Expired';

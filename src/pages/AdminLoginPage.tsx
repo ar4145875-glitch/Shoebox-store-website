@@ -23,11 +23,11 @@ import {
   signInWithGoogle,
 } from '../lib/firebase';
 import {
-  checkAdminPasswordResetLimit,
   checkOwnerSetupAllowed,
   establishAdminServerSession,
   precheckAdminLogin,
   recordFailedAdminLogin,
+  requestAdminPasswordReset,
 } from '../services/adminAuthService';
 import { ensurePrimaryAdminRecord } from '../services/storeService';
 import { isAdminEmail, OFFICIAL_EMAIL } from '../utils/commerce';
@@ -49,6 +49,9 @@ function formatAuthError(err: unknown): string {
   }
   if (raw.includes('auth/popup-closed-by-user')) {
     return 'Google sign-in popup was closed before completing.';
+  }
+  if (raw.includes('auth/unauthorized-domain')) {
+    return 'This domain is not authorized in Firebase Authentication. Add shoeboxstore.in and www.shoeboxstore.in under Firebase Console → Authentication → Settings → Authorized domains.';
   }
   if (raw.includes('auth/network-request-failed')) {
     return 'Network error while connecting to Firebase Authentication. Check your connection and try again.';
@@ -344,14 +347,24 @@ export function AdminLoginPage() {
     }
     setResetSending(true);
     try {
-      const limitCheck = await checkAdminPasswordResetLimit(targetEmail);
-      if (!limitCheck.allowed) {
-        setErrorMsg(limitCheck.error || 'Too many password reset requests. Wait a few minutes.');
+      const serverReset = await requestAdminPasswordReset(targetEmail);
+      if (serverReset.ok) {
+        setResetMessage(
+          serverReset.message ||
+            `If an authorized Email/Password administrator account exists for ${targetEmail}, a password reset link has been sent.`
+        );
         return;
       }
+      if (!serverReset.backendUnavailable) {
+        setErrorMsg(
+          serverReset.error || 'Too many password reset requests. Wait a few minutes.'
+        );
+        return;
+      }
+      // Fallback directly to Firebase Auth when hosted without the Express backend proxy
       await sendPasswordReset(targetEmail);
       setResetMessage(
-        `If an authorized Email/Password administrator account exists for ${targetEmail}, a password reset link has been sent.`
+        `If an authorized Email/Password administrator account exists for ${targetEmail}, a password reset link has been sent via Firebase Authentication.`
       );
     } catch (err) {
       setErrorMsg(formatAuthError(err));

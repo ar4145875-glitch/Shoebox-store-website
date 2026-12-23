@@ -715,7 +715,35 @@ export function extractClientIp(req: Request): string {
   return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
-export function verifySameOriginRequest(req: Request): boolean {
+export const DEFAULT_ALLOWED_ORIGINS = [
+  'https://shoeboxstore.in',
+  'https://www.shoeboxstore.in',
+];
+
+export function getAllowedOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
+  const out = new Set<string>(DEFAULT_ALLOWED_ORIGINS);
+  const raw = env.ALLOWED_ORIGINS || '';
+  for (const part of raw.split(',')) {
+    const trimmed = part.trim().replace(/\/+$/, '').toLowerCase();
+    if (/^https?:\/\/[^/\s]+$/.test(trimmed)) {
+      out.add(trimmed);
+    }
+  }
+  const appUrl = (env.APP_URL || '').trim();
+  if (appUrl) {
+    try {
+      out.add(new URL(appUrl).origin.toLowerCase());
+    } catch {
+      // Ignore malformed APP_URL
+    }
+  }
+  return Array.from(out);
+}
+
+export function verifySameOriginRequest(
+  req: Request,
+  allowedOrigins: string[] = []
+): boolean {
   const method = req.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
     return true;
@@ -729,19 +757,31 @@ export function verifySameOriginRequest(req: Request): boolean {
   }
   const expectedHost = (req.header('x-forwarded-host') || req.header('host') || '').toLowerCase();
   const origin = req.header('origin');
-  if (origin && expectedHost) {
+  if (origin) {
     try {
-      const originHost = new URL(origin).host.toLowerCase();
-      return originHost === expectedHost;
+      const parsedOrigin = new URL(origin);
+      const originLower = parsedOrigin.origin.toLowerCase();
+      if (allowedOrigins.includes(originLower)) {
+        return true;
+      }
+      if (expectedHost) {
+        return parsedOrigin.host.toLowerCase() === expectedHost;
+      }
     } catch {
       return false;
     }
   }
   const referer = req.header('referer');
-  if (referer && expectedHost) {
+  if (referer) {
     try {
-      const refHost = new URL(referer).host.toLowerCase();
-      return refHost === expectedHost;
+      const parsedRef = new URL(referer);
+      const refOriginLower = parsedRef.origin.toLowerCase();
+      if (allowedOrigins.includes(refOriginLower)) {
+        return true;
+      }
+      if (expectedHost) {
+        return parsedRef.host.toLowerCase() === expectedHost;
+      }
     } catch {
       return false;
     }

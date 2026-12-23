@@ -1,5 +1,6 @@
 import type { User } from 'firebase/auth';
 import { auth } from '../lib/firebase';
+import { apiUrl } from '../utils/apiUrl';
 import { safeParseJsonResponse } from '../utils/safeFetchJson';
 
 export interface ServerAdminSessionInfo {
@@ -49,7 +50,8 @@ export async function adminFetch(
       // Fall back to HttpOnly session cookie
     }
   }
-  return fetch(input, {
+  const resolvedInput = /^https?:\/\//i.test(input) ? input : apiUrl(input);
+  return fetch(resolvedInput, {
     ...init,
     headers,
     credentials: 'include',
@@ -61,7 +63,7 @@ export async function syncAuthRoleSession(user: User): Promise<{
 } | null> {
   try {
     const idToken = await user.getIdToken();
-    const res = await fetch('/api/auth/session', {
+    const res = await fetch(apiUrl('/api/auth/session'), {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,
@@ -84,7 +86,7 @@ export async function establishAdminServerSession(
 ): Promise<ServerAdminSessionInfo> {
   try {
     const idToken = await user.getIdToken(true);
-    const res = await fetch('/api/admin/session', {
+    const res = await fetch(apiUrl('/api/admin/session'), {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,
@@ -202,7 +204,7 @@ export async function refreshAdminServerSession(): Promise<{
 
 export async function logoutServerSession(): Promise<void> {
   try {
-    await fetch('/api/admin/logout', {
+    await fetch(apiUrl('/api/admin/logout'), {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -217,7 +219,7 @@ export async function logoutServerSession(): Promise<void> {
 
 export async function logoutAuthCookies(): Promise<void> {
   try {
-    await fetch('/api/auth/logout', {
+    await fetch(apiUrl('/api/auth/logout'), {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -238,7 +240,7 @@ export async function precheckAdminLogin(email: string): Promise<{
   serverError?: boolean;
 }> {
   try {
-    const res = await fetch('/api/admin/auth/precheck', {
+    const res = await fetch(apiUrl('/api/admin/auth/precheck'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -288,7 +290,7 @@ export async function recordFailedAdminLogin(
   serverError?: boolean;
 }> {
   try {
-    const res = await fetch('/api/admin/auth/record-attempt', {
+    const res = await fetch(apiUrl('/api/admin/auth/record-attempt'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -326,7 +328,7 @@ export async function checkAdminPasswordResetLimit(email: string): Promise<{
   serverError?: boolean;
 }> {
   try {
-    const res = await fetch('/api/admin/auth/reset-check', {
+    const res = await fetch(apiUrl('/api/admin/auth/reset-check'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -362,6 +364,51 @@ export async function checkAdminPasswordResetLimit(email: string): Promise<{
   }
 }
 
+export async function requestAdminPasswordReset(email: string): Promise<{
+  ok: boolean;
+  statusCode: number;
+  message?: string;
+  error?: string;
+  backendUnavailable?: boolean;
+}> {
+  try {
+    const res = await fetch(apiUrl('/api/admin/auth/password-reset'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ email }),
+    });
+    const parsed = await safeParseJsonResponse<{
+      ok?: boolean;
+      message?: string;
+      error?: string;
+    }>(res);
+    if (!parsed.isJson || !parsed.data || res.status === 404) {
+      return {
+        ok: false,
+        statusCode: res.status,
+        backendUnavailable: true,
+        error: parsed.error,
+      };
+    }
+    return {
+      ok: Boolean(parsed.ok && parsed.data.ok),
+      statusCode: res.status,
+      message: parsed.data.message,
+      error: parsed.data.error || parsed.error,
+    };
+  } catch {
+    return {
+      ok: false,
+      statusCode: 503,
+      backendUnavailable: true,
+      error: 'Unable to reach password reset API.',
+    };
+  }
+}
+
 export async function checkOwnerSetupAllowed(email: string): Promise<{
   allowed: boolean;
   statusCode: number;
@@ -369,7 +416,7 @@ export async function checkOwnerSetupAllowed(email: string): Promise<{
   serverError?: boolean;
 }> {
   try {
-    const res = await fetch('/api/admin/auth/owner-setup-check', {
+    const res = await fetch(apiUrl('/api/admin/auth/owner-setup-check'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

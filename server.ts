@@ -10,6 +10,7 @@ import {
   checkFirestoreAdminRecord,
   evaluateAdminAuthorization,
   extractClientIp,
+  getAllowedOrigins,
   getAuthorizedAdminEmails,
   parseCookies,
   renderHttp403HtmlPage,
@@ -46,22 +47,28 @@ const ADMIN_SESSION_SECRET =
 const ADMIN_SESSION_COOKIE = 'sb_admin_session';
 const AUTH_ROLE_COOKIE = 'sb_auth_role';
 
-function loadFirebaseConfig(): { projectId: string; databaseId: string } {
+function loadFirebaseConfig(): { projectId: string; databaseId: string; apiKey: string } {
   try {
     const raw = fs.readFileSync(path.resolve(__dirname, 'firebase-applet-config.json'), 'utf8');
-    const parsed = JSON.parse(raw) as { projectId?: string; firestoreDatabaseId?: string };
+    const parsed = JSON.parse(raw) as {
+      projectId?: string;
+      firestoreDatabaseId?: string;
+      apiKey?: string;
+    };
     return {
       projectId: (parsed.projectId || '').trim(),
       databaseId: (parsed.firestoreDatabaseId || '(default)').trim(),
+      apiKey: (parsed.apiKey || '').trim(),
     };
   } catch {
-    return { projectId: '', databaseId: '(default)' };
+    return { projectId: '', databaseId: '(default)', apiKey: '' };
   }
 }
 
 const FIREBASE_CONFIG = loadFirebaseConfig();
 const FIREBASE_PROJECT_ID = FIREBASE_CONFIG.projectId;
 const FIRESTORE_DATABASE_ID = FIREBASE_CONFIG.databaseId;
+const FIREBASE_WEB_API_KEY = FIREBASE_CONFIG.apiKey;
 
 interface IntentRecord {
   idempotencyKey: string;
@@ -93,11 +100,13 @@ export interface AdminRequestContext {
 export interface ServerAppOptions {
   certsProvider?: () => Promise<Record<string, string>>;
   firestoreAdminChecker?: (uid: string, idToken: string) => Promise<boolean>;
+  passwordResetDispatcher?: (email: string) => Promise<{ ok: boolean; status: number; code?: string }>;
   skipVite?: boolean;
   sessionManager?: AdminSessionManager;
   rateLimiter?: AuthRateLimiter;
   auditLogger?: SecurityAuditLogger;
   authorizedAdminEmails?: string[];
+  allowedOrigins?: string[];
 }
 
 function getGatewayEnv() {
@@ -169,6 +178,60 @@ export async function createServerApp(options: ServerAppOptions = {}) {
   const auditLogger = options.auditLogger || new SecurityAuditLogger(500);
   const authorizedEmails =
     options.authorizedAdminEmails || getAuthorizedAdminEmails();
+  const allowedOrigins = (options.allowedOrigins || getAllowedOrigins()).map((o) =>
+    o.trim().replace(/\/+$/, '').toLowerCase()
+  );
+
+  // Strict allowlist CORS support for split deployments (e.g. shoeboxstore.in -> separate API host)
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const origin = (req.header('origin') || '').trim().replace(/\/+$/, '').toLowerCase();
+    if (origin && allowedOrigins.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type,Authorization,X-Requested-With,Accept'
+      );
+    }
+    if (req.method === 'OPTIONS') {
+      return res.status(origin && allowedOrigins.includes(origin) ? 204 : 403).end();
+    }
+    return next();
+  });
+
+  const dispatchPasswordResetEmail =
+    options.passwordResetDispatcher ||
+    (async (email: string) => {
+      if (!FIREBASE_WEB_API_KEY) {
+        return { ok: false, status: 503, code: 'FIREBASE_CONFIG_MISSING' };
+      }
+      const upstream = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(FIREBASE_WEB_API_KEY)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            requestType: 'PASSWORD_RESET',
+            email,
+          }),
+        }
+      );
+      if (upstream.ok) {
+        return { ok: true, status: 200 };
+      }
+      let code = 'UPSTREAM_ERROR';
+      try {
+        const errBody = (await upstream.json()) as { error?: { message?: string } };
+        if (errBody?.error?.message) {
+          code = String(errBody.error.message).split(' ')[0];
+        }
+      } catch {
+        // Ignore non-JSON upstream body
+      }
+      return { ok: false, status: upstream.status, code };
+    });
 
   const firestoreAdminChecker =
     options.firestoreAdminChecker ||
@@ -352,7 +415,7 @@ export async function createServerApp(options: ServerAppOptions = {}) {
 
     if (
       resolved.adminContext.authSource === 'cookie' &&
-      !verifySameOriginRequest(req)
+      !verifySameOriginRequest(req, allowedOrigins)
     ) {
       auditLogger.log({
         eventType: 'csrf_origin_rejected',
@@ -668,6 +731,91 @@ export async function createServerApp(options: ServerAppOptions = {}) {
       });
     }
     return res.json({ allowed: true });
+  });
+
+  app.post('/api/admin/auth/password-reset', async (req: Request, res: Response) => {
+    try {
+      const ip = extractClientIp(req);
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({
+          ok: false,
+          code: 'INVALID_EMAIL',
+          error: 'Enter a valid email address.',
+        });
+      }
+
+      const limitCheck = rateLimiter.consumePasswordResetRequest(ip, email);
+      if (!limitCheck.allowed) {
+        res.setHeader('Retry-After', String(limitCheck.retryAfterSec));
+        auditLogger.log({
+          eventType: 'admin_password_reset_requested',
+          statusCode: 429,
+          path: req.originalUrl,
+          method: req.method,
+          ip,
+          actorEmail: email,
+          userAgent: req.header('user-agent') || '',
+          detail: `Password reset rate limited (${limitCheck.retryAfterSec}s).`,
+        });
+        return res.status(429).json({
+          ok: false,
+          code: 'RATE_LIMITED',
+          retryAfterSec: limitCheck.retryAfterSec,
+          error: `Too many password reset requests. Wait ${Math.ceil(limitCheck.retryAfterSec / 60)} minute(s) before trying again.`,
+        });
+      }
+
+      const dispatch = await dispatchPasswordResetEmail(email);
+      // Do not reveal whether a given email exists in Firebase Authentication
+      if (dispatch.ok || dispatch.code === 'EMAIL_NOT_FOUND') {
+        auditLogger.log({
+          eventType: 'admin_password_reset_requested',
+          statusCode: 200,
+          path: req.originalUrl,
+          method: req.method,
+          ip,
+          actorEmail: email,
+          userAgent: req.header('user-agent') || '',
+          detail: dispatch.ok
+            ? 'Password reset email dispatched via Firebase Authentication.'
+            : 'Password reset requested (non-enumerating response returned).',
+        });
+        return res.json({
+          ok: true,
+          message: `If an authorized Email/Password administrator account exists for ${email}, a password reset link has been sent.`,
+        });
+      }
+
+      if (dispatch.code === 'OPERATION_NOT_ALLOWED') {
+        return res.status(503).json({
+          ok: false,
+          code: 'EMAIL_AUTH_DISABLED',
+          error:
+            'Email/Password sign-in is disabled in Firebase Console. Enable it under Authentication → Sign-in method or sign in with Google.',
+        });
+      }
+
+      if (dispatch.code === 'TOO_MANY_ATTEMPTS_TRY_LATER') {
+        return res.status(429).json({
+          ok: false,
+          code: 'RATE_LIMITED',
+          error: 'Too many reset attempts. Wait a few minutes before requesting another link.',
+        });
+      }
+
+      return res.status(502).json({
+        ok: false,
+        code: dispatch.code || 'RESET_DISPATCH_FAILED',
+        error: 'Unable to dispatch password reset email right now. Please try again shortly.',
+      });
+    } catch {
+      return res.status(500).json({
+        ok: false,
+        code: 'INTERNAL_SERVER_ERROR',
+        error: 'Unable to process password reset request right now.',
+      });
+    }
   });
 
   // Restrict first-time owner account setup strictly to authorized owner emails (never stores/accepts passwords)

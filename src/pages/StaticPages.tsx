@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { submitContactInquiry } from '../services/storeService';
+import { apiUrl } from '../utils/apiUrl';
 import {
   CAMPAIGN_ASSETS,
   formatCurrency,
@@ -105,7 +106,7 @@ export function ShippingPage() {
     const cleaned = pinInput.trim();
     setCheckingPin(true);
     try {
-      const res = await fetch('/api/shipping/validate-pin', {
+      const res = await fetch(apiUrl('/api/shipping/validate-pin'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pinCode: cleaned }),

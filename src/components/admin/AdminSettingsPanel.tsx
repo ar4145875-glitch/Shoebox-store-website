@@ -4,6 +4,7 @@ import { useStore } from '../../context/StoreContext';
 import { validatePaymentSettingsOnServer } from '../../services/adminAuthService';
 import { saveStoreSettings, uploadImageToStorage } from '../../services/storeService';
 import type { StoreSettings } from '../../types';
+import { apiUrl } from '../../utils/apiUrl';
 
 export function AdminSettingsPanel() {
   const { settings, showToast } = useStore();
@@ -18,7 +19,7 @@ export function AdminSettingsPanel() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/payments/config')
+    fetch(apiUrl('/api/payments/config'))
       .then((res) => res.json())
       .then((data: { gatewayConfigured?: boolean }) => {
         if (active) setServerGatewayConfigured(Boolean(data.gatewayConfigured));

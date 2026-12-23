@@ -29,6 +29,7 @@ import {
   updatePaymentRecordStatus,
 } from '../services/storeService';
 import type { Coupon, PaymentMethod, SavedAddress } from '../types';
+import { apiUrl } from '../utils/apiUrl';
 import {
   calculateOrderTotals,
   formatCurrency,
@@ -162,7 +163,7 @@ export function CheckoutPage() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/payments/config')
+    fetch(apiUrl('/api/payments/config'))
       .then((res) => res.json())
       .then(
         (data: {
@@ -364,7 +365,7 @@ export function CheckoutPage() {
 
   const launchDynamicUpiQrFlow = async (sessionKey: string, ordNo: string) => {
     if (!user) return;
-    const qrRes = await fetch('/api/payments/create-qr', {
+    const qrRes = await fetch(apiUrl('/api/payments/create-qr'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -475,7 +476,7 @@ export function CheckoutPage() {
         return;
       }
 
-      const intentRes = await fetch('/api/payments/create-intent', {
+      const intentRes = await fetch(apiUrl('/api/payments/create-intent'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -558,7 +559,7 @@ export function CheckoutPage() {
           razorpay_signature: string;
         }) => {
           try {
-            const verifyRes = await fetch('/api/payments/verify', {
+            const verifyRes = await fetch(apiUrl('/api/payments/verify'), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -700,7 +701,7 @@ export function CheckoutPage() {
   const handleQrRetryFresh = useCallback(async () => {
     if (activeQrSession) {
       try {
-        await fetch('/api/payments/qr-close', {
+        await fetch(apiUrl('/api/payments/qr-close'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ qrCodeId: activeQrSession.qrCodeId }),
@@ -720,7 +721,7 @@ export function CheckoutPage() {
   const handleQrCancel = useCallback(async () => {
     if (activeQrSession) {
       try {
-        await fetch('/api/payments/qr-close', {
+        await fetch(apiUrl('/api/payments/qr-close'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ qrCodeId: activeQrSession.qrCodeId }),

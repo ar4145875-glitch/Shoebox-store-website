@@ -327,6 +327,102 @@ test('first-time owner setup gate allows mirbasit804@gmail.com and rejects custo
   }
 });
 
+test('password reset endpoint returns valid JSON, enforces rate limiting, and honors CORS allowlist', async () => {
+  const { publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+  const dispatchedEmails: string[] = [];
+  const app = await createServerApp({
+    skipVite: true,
+    certsProvider: async () => ({ 'test-kid': publicPem }),
+    allowedOrigins: ['https://shoeboxstore.in', 'https://www.shoeboxstore.in'],
+    passwordResetDispatcher: async (email: string) => {
+      dispatchedEmails.push(email);
+      if (email === 'missing@example.com') {
+        return { ok: false, status: 400, code: 'EMAIL_NOT_FOUND' };
+      }
+      return { ok: true, status: 200 };
+    },
+  });
+
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve, reject) => {
+    server.once('listening', () => resolve());
+    server.once('error', (err) => reject(err));
+  });
+  const addr = server.address();
+  const baseUrl = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+
+  try {
+    // Allowed CORS preflight from shoeboxstore.in
+    const corsOk = await fetch(`${baseUrl}/api/admin/auth/password-reset`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://shoeboxstore.in' },
+    });
+    assert.equal(corsOk.status, 204);
+    assert.equal(corsOk.headers.get('access-control-allow-origin'), 'https://shoeboxstore.in');
+    assert.equal(corsOk.headers.get('access-control-allow-credentials'), 'true');
+
+    // Untrusted origin rejected on CORS preflight
+    const corsBad = await fetch(`${baseUrl}/api/admin/auth/password-reset`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil.example.com' },
+    });
+    assert.equal(corsBad.status, 403);
+    assert.equal(corsBad.headers.get('access-control-allow-origin'), null);
+
+    // Invalid email -> 400 JSON
+    const badEmail = await fetch(`${baseUrl}/api/admin/auth/password-reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'not-an-email' }),
+    });
+    assert.equal(badEmail.status, 400);
+    assert.ok((badEmail.headers.get('content-type') || '').includes('application/json'));
+
+    // Valid owner reset -> 200 JSON + dispatches reset email
+    const validReset = await fetch(`${baseUrl}/api/admin/auth/password-reset`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://shoeboxstore.in',
+      },
+      body: JSON.stringify({ email: 'mirbasit804@gmail.com' }),
+    });
+    assert.equal(validReset.status, 200);
+    assert.equal(validReset.headers.get('access-control-allow-origin'), 'https://shoeboxstore.in');
+    const validBody = (await validReset.json()) as { ok: boolean; message?: string };
+    assert.equal(validBody.ok, true);
+    assert.ok(dispatchedEmails.includes('mirbasit804@gmail.com'));
+
+    // Non-enumerating response for unknown email
+    const missingReset = await fetch(`${baseUrl}/api/admin/auth/password-reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'missing@example.com' }),
+    });
+    assert.equal(missingReset.status, 200);
+    const missingBody = (await missingReset.json()) as { ok: boolean };
+    assert.equal(missingBody.ok, true);
+
+    // Rate limit enforced after 3 reset requests from same IP/window
+    const thirdReset = await fetch(`${baseUrl}/api/admin/auth/password-reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'mirbasit804@gmail.com' }),
+    });
+    assert.equal(thirdReset.status, 200);
+    const fourthReset = await fetch(`${baseUrl}/api/admin/auth/password-reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'mirbasit804@gmail.com' }),
+    });
+    assert.equal(fourthReset.status, 429);
+    assert.ok((fourthReset.headers.get('content-type') || '').includes('application/json'));
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
 test('Firestore-promoted verified admin can establish server session and access protected admin APIs', async () => {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
