@@ -30,6 +30,7 @@ import {
 } from '../services/storeService';
 import type { Coupon, PaymentMethod, SavedAddress } from '../types';
 import { apiUrl } from '../utils/apiUrl';
+import { safeParseJsonResponse } from '../utils/safeFetchJson';
 import {
   calculateOrderTotals,
   formatCurrency,
@@ -164,15 +165,18 @@ export function CheckoutPage() {
   useEffect(() => {
     let active = true;
     fetch(apiUrl('/api/payments/config'))
-      .then((res) => res.json())
-      .then(
-        (data: {
+      .then((res) =>
+        safeParseJsonResponse<{
           gatewayConfigured?: boolean;
           keyId?: string;
           supportedMethods?: PaymentMethod[];
-        }) => {
-          if (!active) return;
-          const supported = Array.isArray(data.supportedMethods) ? data.supportedMethods : [];
+        }>(res)
+      )
+      .then((parsed) => {
+        if (!active) return;
+        const data = parsed.data || {};
+        const supported =
+          parsed.ok && Array.isArray(data.supportedMethods) ? data.supportedMethods : [];
           setGatewayStatus({
             loading: false,
             gatewayConfigured: Boolean(data.gatewayConfigured && data.keyId),
@@ -377,7 +381,7 @@ export function CheckoutPage() {
       }),
     });
 
-    const qrData = (await qrRes.json()) as {
+    const qrParsed = await safeParseJsonResponse<{
       gatewayConfigured?: boolean;
       gatewayOrderId?: string;
       qrCodeId?: string;
@@ -385,11 +389,14 @@ export function CheckoutPage() {
       qrProxyUrl?: string;
       expiresAtMs?: number;
       error?: string;
-    };
+    }>(qrRes);
+    const qrData = qrParsed.data || {};
 
-    if (!qrRes.ok || !qrData.qrCodeId || !qrData.qrImageUrl || !qrData.gatewayOrderId) {
+    if (!qrParsed.ok || !qrData.qrCodeId || !qrData.qrImageUrl || !qrData.gatewayOrderId) {
       throw new Error(
-        qrData.error || 'Could not generate dynamic UPI QR code. Please try another UPI method.'
+        qrData.error ||
+          qrParsed.error ||
+          'Could not generate dynamic UPI QR code. Please try another UPI method.'
       );
     }
 
@@ -488,18 +495,21 @@ export function CheckoutPage() {
         }),
       });
 
-      const intentData = (await intentRes.json()) as {
+      const intentParsed = await safeParseJsonResponse<{
         gatewayConfigured?: boolean;
         keyId?: string;
         gatewayOrderId?: string;
         amountPaise?: number;
         currency?: string;
         error?: string;
-      };
+      }>(intentRes);
+      const intentData = intentParsed.data || {};
 
-      if (!intentRes.ok || !intentData.gatewayOrderId || !intentData.keyId) {
+      if (!intentParsed.ok || !intentData.gatewayOrderId || !intentData.keyId) {
         setPaymentFailureMsg(
-          intentData.error || 'Could not initialize payment session. Please retry.'
+          intentData.error ||
+            intentParsed.error ||
+            'Could not initialize payment session. Please retry.'
         );
         setSubmitting(false);
         return;
@@ -573,22 +583,25 @@ export function CheckoutPage() {
               }),
             });
 
-            const verifyData = (await verifyRes.json()) as {
+            const verifyParsed = await safeParseJsonResponse<{
               verified?: boolean;
               gatewayOrderId?: string;
               paymentId?: string;
               receiptSignature?: string;
               error?: string;
-            };
+            }>(verifyRes);
+            const verifyData = verifyParsed.data || {};
 
-            if (!verifyRes.ok || !verifyData.verified || !verifyData.receiptSignature) {
+            if (!verifyParsed.ok || !verifyData.verified || !verifyData.receiptSignature) {
               await updatePaymentRecordStatus(idempotencyKey, {
                 status: 'Failed',
                 paymentId: resp.razorpay_payment_id,
-                failureReason: verifyData.error || 'Server payment verification failed.',
+                failureReason:
+                  verifyData.error || verifyParsed.error || 'Server payment verification failed.',
               });
               setPaymentFailureMsg(
                 verifyData.error ||
+                  verifyParsed.error ||
                   'Payment verification failed on the server. No order was created.'
               );
               setSubmitting(false);

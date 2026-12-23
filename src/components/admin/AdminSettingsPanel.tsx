@@ -5,6 +5,7 @@ import { validatePaymentSettingsOnServer } from '../../services/adminAuthService
 import { saveStoreSettings, uploadImageToStorage } from '../../services/storeService';
 import type { StoreSettings } from '../../types';
 import { apiUrl } from '../../utils/apiUrl';
+import { safeParseJsonResponse } from '../../utils/safeFetchJson';
 
 export function AdminSettingsPanel() {
   const { settings, showToast } = useStore();
@@ -20,9 +21,9 @@ export function AdminSettingsPanel() {
   useEffect(() => {
     let active = true;
     fetch(apiUrl('/api/payments/config'))
-      .then((res) => res.json())
-      .then((data: { gatewayConfigured?: boolean }) => {
-        if (active) setServerGatewayConfigured(Boolean(data.gatewayConfigured));
+      .then((res) => safeParseJsonResponse<{ gatewayConfigured?: boolean }>(res))
+      .then((parsed) => {
+        if (active) setServerGatewayConfigured(Boolean(parsed.ok && parsed.data?.gatewayConfigured));
       })
       .catch(() => {
         if (active) setServerGatewayConfigured(false);

@@ -564,9 +564,10 @@ export async function createServerApp(options: ServerAppOptions = {}) {
 
   app.use(express.json({ limit: '512kb' }));
 
-  app.get('/api/health', (_req: Request, res: Response) => {
+  app.get(['/api/health', '/healthz'], (_req: Request, res: Response) => {
     res.json({
       ok: true,
+      service: 'SHOE BOX Backend API',
       store: 'SHOE BOX',
       codAvailable: false,
       shippingScope: 'IN',
@@ -2191,15 +2192,27 @@ export async function createServerApp(options: ServerAppOptions = {}) {
       app.use(vite.middlewares);
     } else {
       const distDir = path.resolve(__dirname, 'dist');
-      app.use(express.static(distDir));
-      app.get('*', (_req: Request, res: Response) => {
-        const indexFile = path.join(distDir, 'index.html');
-        if (fs.existsSync(indexFile)) {
+      const indexFile = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexFile)) {
+        app.use(express.static(distDir));
+        app.get('*', (_req: Request, res: Response) => {
           res.sendFile(indexFile);
-        } else {
-          res.status(404).send('Build output not found.');
-        }
-      });
+        });
+      } else {
+        app.get('/', (_req: Request, res: Response) => {
+          res.json({
+            ok: true,
+            service: 'SHOE BOX Backend API',
+            health: '/api/health',
+          });
+        });
+        app.use((_req: Request, res: Response) => {
+          res.status(404).json({
+            error: 'API route not found.',
+            code: 'NOT_FOUND',
+          });
+        });
+      }
     }
   }
 

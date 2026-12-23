@@ -8,6 +8,7 @@ import {
 import { adminUpdateOrderStatus } from '../../services/storeService';
 import type { Order, OrderStatus, PaymentStatus } from '../../types';
 import { formatCurrency, formatPaymentMethodLabel, ORDER_STATUS_FLOW } from '../../utils/commerce';
+import { safeParseJsonResponse } from '../../utils/safeFetchJson';
 
 export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
   const { settings, showToast } = useStore();
@@ -59,9 +60,12 @@ export function AdminOrdersPanel({ orders }: { orders: Order[] }) {
           receiptSignature: order.paymentReceiptSignature,
         }),
       });
-      const data = (await res.json()) as { valid?: boolean; error?: string };
-      if (!res.ok) {
-        setReceiptVerifyState(data.error || `Server rejected verification (${res.status}).`);
+      const parsed = await safeParseJsonResponse<{ valid?: boolean; error?: string }>(res);
+      const data = parsed.data || {};
+      if (!parsed.ok) {
+        setReceiptVerifyState(
+          data.error || parsed.error || `Server rejected verification (${res.status}).`
+        );
         return;
       }
       setReceiptVerifyState(

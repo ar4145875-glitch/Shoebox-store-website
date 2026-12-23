@@ -13,6 +13,7 @@ import { adminFetch } from '../../services/adminAuthService';
 import { updatePaymentRecordStatus } from '../../services/storeService';
 import type { Order, PaymentRecord } from '../../types';
 import { formatCurrency, formatPaymentMethodLabel } from '../../utils/commerce';
+import { safeParseJsonResponse } from '../../utils/safeFetchJson';
 
 type FilterTab = 'All' | 'Pending' | 'Successful' | 'Failed' | 'Refunded';
 
@@ -137,9 +138,12 @@ export function AdminPaymentsPanel({
           receiptSignature: rec.receiptSignature,
         }),
       });
-      const data = (await res.json()) as { valid?: boolean; error?: string };
-      if (!res.ok) {
-        setVerifyFeedback(data.error || `Server rejected verification (${res.status}).`);
+      const parsed = await safeParseJsonResponse<{ valid?: boolean; error?: string }>(res);
+      const data = parsed.data || {};
+      if (!parsed.ok) {
+        setVerifyFeedback(
+          data.error || parsed.error || `Server rejected verification (${res.status}).`
+        );
         return;
       }
       setVerifyFeedback(
@@ -171,13 +175,17 @@ export function AdminPaymentsPanel({
           reason: refundReason.trim() || undefined,
         }),
       });
-      const data = (await res.json()) as {
+      const parsed = await safeParseJsonResponse<{
         refunded?: boolean;
         refundId?: string;
         error?: string;
-      };
-      if (!res.ok || !data.refunded || !data.refundId) {
-        showToast(data.error || 'Razorpay refund request was rejected.', 'error');
+      }>(res);
+      const data = parsed.data || {};
+      if (!parsed.ok || !data.refunded || !data.refundId) {
+        showToast(
+          data.error || parsed.error || 'Razorpay refund request was rejected.',
+          'error'
+        );
         return;
       }
 

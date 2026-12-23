@@ -14,6 +14,7 @@ import {
 import { BrandLogo } from './BrandLogo';
 import { apiUrl } from '../utils/apiUrl';
 import { formatCurrency } from '../utils/commerce';
+import { safeParseJsonResponse } from '../utils/safeFetchJson';
 
 export interface ActiveQrSession {
   idempotencyKey: string;
@@ -67,7 +68,8 @@ export function DynamicUpiQrScreen({
   );
   const [checkingNow, setCheckingNow] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const [imgSrc, setImgSrc] = useState<string>(session.qrProxyUrl || session.qrImageUrl);
+  const resolvedProxyUrl = session.qrProxyUrl ? apiUrl(session.qrProxyUrl) : '';
+  const [imgSrc, setImgSrc] = useState<string>(resolvedProxyUrl || session.qrImageUrl);
   const [imgLoadFailed, setImgLoadFailed] = useState(false);
   const [verifiedSummary, setVerifiedSummary] = useState<{
     orderId: string;
@@ -79,7 +81,7 @@ export function DynamicUpiQrScreen({
     setStatus('Pending');
     setStatusMessage('Waiting for UPI payment confirmation...');
     setRemainingSec(Math.max(0, Math.floor((session.expiresAtMs - Date.now()) / 1000)));
-    setImgSrc(session.qrProxyUrl || session.qrImageUrl);
+    setImgSrc((session.qrProxyUrl ? apiUrl(session.qrProxyUrl) : '') || session.qrImageUrl);
     setImgLoadFailed(false);
     setVerifiedSummary(null);
   }, [session]);
@@ -106,14 +108,18 @@ export function DynamicUpiQrScreen({
       const res = await fetch(
         apiUrl(`/api/payments/qr-status/${encodeURIComponent(session.qrCodeId)}`)
       );
-      const data = (await res.json()) as {
+      const parsed = await safeParseJsonResponse<{
         status?: 'Pending' | 'Successful' | 'Failed' | 'Expired';
         verified?: boolean;
         paymentId?: string;
         receiptSignature?: string;
         gatewayOrderId?: string;
         error?: string;
-      };
+      }>(res);
+      if (!parsed.isJson || !parsed.data) {
+        return;
+      }
+      const data = parsed.data;
 
       if (data.status === 'Successful' && data.verified && data.paymentId && data.receiptSignature) {
         setStatus('Finalizing');

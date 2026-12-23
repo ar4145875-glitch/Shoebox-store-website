@@ -16,6 +16,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { submitContactInquiry } from '../services/storeService';
 import { apiUrl } from '../utils/apiUrl';
+import { safeParseJsonResponse } from '../utils/safeFetchJson';
 import {
   CAMPAIGN_ASSETS,
   formatCurrency,
@@ -111,12 +112,28 @@ export function ShippingPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pinCode: cleaned }),
       });
-      const data = (await res.json()) as {
+      const parsed = await safeParseJsonResponse<{
         valid?: boolean;
         region?: string;
         error?: string;
-      };
-      if (res.ok && data.valid) {
+      }>(res);
+      if (!parsed.isJson || !parsed.data) {
+        if (isValidIndianPinCode(cleaned)) {
+          setPinResult({
+            valid: true,
+            message: `PIN ${cleaned} is valid for India-wide delivery.`,
+            region: getIndianPostalZone(cleaned),
+          });
+        } else {
+          setPinResult({
+            valid: false,
+            message: 'Enter a valid 6-digit Indian PIN code (first digit 1–9).',
+          });
+        }
+        return;
+      }
+      const data = parsed.data;
+      if (parsed.ok && data.valid) {
         setPinResult({
           valid: true,
           message: `PIN ${cleaned} is serviceable for India-wide delivery.`,

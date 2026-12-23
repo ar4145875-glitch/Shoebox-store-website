@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { useStore } from '../context/StoreContext';
 import {
   auth,
+  getGoogleRedirectResult,
   logoutUser,
   registerWithEmail,
   resendVerificationEmail,
@@ -21,6 +22,7 @@ import {
   setAuthPersistence,
   signInWithEmail,
   signInWithGoogle,
+  signInWithGoogleRedirect,
 } from '../lib/firebase';
 import {
   checkOwnerSetupAllowed,
@@ -50,8 +52,18 @@ function formatAuthError(err: unknown): string {
   if (raw.includes('auth/popup-closed-by-user')) {
     return 'Google sign-in popup was closed before completing.';
   }
+  if (raw.includes('auth/popup-blocked')) {
+    return 'Your browser blocked the Google sign-in popup. Allow popups for this site or click "Use Google Redirect Sign-In" below.';
+  }
   if (raw.includes('auth/unauthorized-domain')) {
-    return 'This domain is not authorized in Firebase Authentication. Add shoeboxstore.in and www.shoeboxstore.in under Firebase Console → Authentication → Settings → Authorized domains.';
+    const currentHost =
+      typeof window !== 'undefined' && window.location?.hostname
+        ? window.location.hostname
+        : 'this domain';
+    return `Domain "${currentHost}" is not authorized in Firebase Authentication. Add ${currentHost}, shoeboxstore.in, and www.shoeboxstore.in under Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (raw.includes('auth/account-exists-with-different-credential')) {
+    return 'An account already exists with this email using another sign-in method. Sign in with your password or reset your password first.';
   }
   if (raw.includes('auth/network-request-failed')) {
     return 'Network error while connecting to Firebase Authentication. Check your connection and try again.';
@@ -83,6 +95,7 @@ export function AdminLoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [popupBlocked, setPopupBlocked] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [forbiddenReason, setForbiddenReason] = useState<string | null>(null);
 
@@ -102,6 +115,45 @@ export function AdminLoginPage() {
   const [resetSending, setResetSending] = useState(false);
   const [resetMessage, setResetMessage] = useState('');
 
+  useEffect(() => {
+    setAuthPersistence(rememberMe).catch(() => {});
+  }, [rememberMe]);
+
+  useEffect(() => {
+    let active = true;
+    getGoogleRedirectResult()
+      .then(async (cred) => {
+        if (!active || !cred?.user) return;
+        setGoogleLoading(true);
+        const serverRes = await establishAdminServerSession(cred.user, rememberMe);
+        if (!active) return;
+        if (!serverRes.authorized) {
+          if (serverRes.statusCode === 403) {
+            setForbiddenReason(
+              serverRes.error || 'Forbidden: This account is not an authorized administrator.'
+            );
+          } else {
+            setErrorMsg(serverRes.error || 'Unable to verify administrator session with backend.');
+          }
+          setGoogleLoading(false);
+          return;
+        }
+        if (cred.user.emailVerified && isAdminEmail(cred.user.email)) {
+          await ensurePrimaryAdminRecord(cred.user).catch(() => {});
+        }
+        showToast('Signed in with Google Admin.', 'success');
+        navigate('/admin', { replace: true });
+      })
+      .catch((err) => {
+        if (active && err) {
+          setErrorMsg(formatAuthError(err));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [navigate, rememberMe, showToast]);
+
   if (!authReady) {
     return (
       <main className="min-h-screen bg-[#F4F8FF] flex items-center justify-center px-4">
@@ -117,7 +169,16 @@ export function AdminLoginPage() {
     return <Navigate to="/admin" replace />;
   }
 
-  if ((user && !isAdmin && !pendingVerificationEmail && !setupMessage) || forbiddenReason) {
+  const isAuthActionInFlight = loading || googleLoading || setupLoading;
+  const isSignedInOwnerAwaitingBackend = Boolean(
+    user && !isAdmin && user.emailVerified && isAdminEmail(user.email)
+  );
+
+  if (
+    ((user && !isAdmin && !pendingVerificationEmail && !setupMessage && !isSignedInOwnerAwaitingBackend) ||
+      forbiddenReason) &&
+    !isAuthActionInFlight
+  ) {
     const isUnverifiedOwner = Boolean(user && !user.emailVerified && isAdminEmail(user.email));
     if (!isUnverifiedOwner) {
       return (
@@ -206,17 +267,10 @@ export function AdminLoginPage() {
   const handleGoogleLogin = async () => {
     setErrorMsg('');
     setForbiddenReason(null);
+    setPopupBlocked(false);
     setGoogleLoading(true);
     try {
-      const precheck = await precheckAdminLogin(email.trim());
-      if (!precheck.allowed) {
-        setErrorMsg(
-          precheck.error || 'Too many failed attempts. Please wait before trying again.'
-        );
-        return;
-      }
-
-      await setAuthPersistence(rememberMe);
+      // Invoke signInWithPopup synchronously from the user click so browsers never block the popup.
       const cred = await signInWithGoogle();
       const serverRes = await establishAdminServerSession(cred.user, rememberMe);
 
@@ -224,6 +278,13 @@ export function AdminLoginPage() {
         if (serverRes.statusCode === 403) {
           setForbiddenReason(
             serverRes.error || 'Forbidden: This account is not an authorized administrator.'
+          );
+          return;
+        }
+        if (serverRes.statusCode >= 500 || serverRes.statusCode === 404) {
+          setErrorMsg(
+            serverRes.error ||
+              'Google sign-in succeeded, but the SHOE BOX backend API could not be reached to verify the admin session.'
           );
           return;
         }
@@ -239,9 +300,54 @@ export function AdminLoginPage() {
       showToast('Signed in with Google Admin.', 'success');
       navigate('/admin', { replace: true });
     } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      if (raw.includes('auth/popup-blocked')) {
+        setPopupBlocked(true);
+      }
       const formatted = formatAuthError(err);
       await recordFailedAdminLogin(email.trim(), formatted).catch(() => {});
       setErrorMsg(formatted);
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleGoogleRedirectLogin = async () => {
+    setErrorMsg('');
+    setPopupBlocked(false);
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err) {
+      setGoogleLoading(false);
+      setErrorMsg(formatAuthError(err));
+    }
+  };
+
+  const handleRetryOwnerBackendSession = async () => {
+    if (!user) return;
+    setErrorMsg('');
+    setGoogleLoading(true);
+    try {
+      const serverRes = await establishAdminServerSession(user, rememberMe);
+      if (serverRes.authorized) {
+        if (user.emailVerified && isAdminEmail(user.email)) {
+          await ensurePrimaryAdminRecord(user).catch(() => {});
+        }
+        showToast('Administrator session verified.', 'success');
+        navigate('/admin', { replace: true });
+        return;
+      }
+      if (serverRes.statusCode === 403) {
+        setForbiddenReason(
+          serverRes.error || 'Forbidden: This account is not an authorized administrator.'
+        );
+        return;
+      }
+      setErrorMsg(
+        serverRes.error ||
+          'Backend API is still unreachable. Ensure the Render server is running and Netlify points to it.'
+      );
     } finally {
       setGoogleLoading(false);
     }
@@ -744,6 +850,33 @@ export function AdminLoginPage() {
                 {googleLoading && <Loader2 className="w-4 h-4 animate-spin text-[#1D4ED8]" />}
                 <span>Continue with Google</span>
               </button>
+
+              {popupBlocked && (
+                <button
+                  type="button"
+                  disabled={loading || googleLoading}
+                  onClick={() => void handleGoogleRedirectLogin()}
+                  className="w-full py-2.5 px-4 bg-[#EFF6FF] hover:bg-[#DCE7F5] border border-[#BAE6FD] text-[#1D4ED8] text-xs font-semibold rounded-lg transition-colors"
+                >
+                  Use Google Redirect Sign-In
+                </button>
+              )}
+
+              {isSignedInOwnerAwaitingBackend && !forbiddenReason && (
+                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
+                  <p className="text-xs text-amber-950 leading-relaxed">
+                    Google account <strong>{user?.email}</strong> is signed in, but backend server verification did not complete yet.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={googleLoading}
+                    onClick={() => void handleRetryOwnerBackendSession()}
+                    className="w-full py-2 px-3 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
+                  >
+                    {googleLoading ? 'Verifying...' : 'Retry Backend Verification & Enter Admin'}
+                  </button>
+                </div>
+              )}
 
               <div className="pt-2 border-t border-[#DCE7F5] text-center">
                 <button

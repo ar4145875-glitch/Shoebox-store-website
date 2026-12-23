@@ -58,12 +58,29 @@ export async function adminFetch(
   });
 }
 
+async function fetchWithColdStartRetry(
+  url: string,
+  init: RequestInit
+): Promise<Response> {
+  try {
+    const res = await fetch(url, init);
+    if (res.status === 502 || res.status === 503 || res.status === 504) {
+      await new Promise((r) => setTimeout(r, 900));
+      return fetch(url, init);
+    }
+    return res;
+  } catch {
+    await new Promise((r) => setTimeout(r, 900));
+    return fetch(url, init);
+  }
+}
+
 export async function syncAuthRoleSession(user: User): Promise<{
   role: 'ADMIN' | 'CUSTOMER';
 } | null> {
   try {
     const idToken = await user.getIdToken();
-    const res = await fetch(apiUrl('/api/auth/session'), {
+    const res = await fetchWithColdStartRetry(apiUrl('/api/auth/session'), {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,
@@ -86,7 +103,7 @@ export async function establishAdminServerSession(
 ): Promise<ServerAdminSessionInfo> {
   try {
     const idToken = await user.getIdToken(true);
-    const res = await fetch(apiUrl('/api/admin/session'), {
+    const res = await fetchWithColdStartRetry(apiUrl('/api/admin/session'), {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${idToken}`,
