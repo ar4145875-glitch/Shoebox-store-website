@@ -10,8 +10,11 @@ import {
   checkFirestoreAdminRecord,
   evaluateAdminAuthorization,
   extractClientIp,
+  extractRequestHost,
   getAllowedOrigins,
   getAuthorizedAdminEmails,
+  isHttpsRequest,
+  isSameHostOrigin,
   parseCookies,
   renderHttp403HtmlPage,
   SecurityAuditLogger,
@@ -38,7 +41,11 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+const parsedEnvPort = Number(process.env.PORT);
+const PORT =
+  Number.isInteger(parsedEnvPort) && parsedEnvPort > 0 && parsedEnvPort <= 65535
+    ? parsedEnvPort
+    : 3000;
 const PAYMENT_SIGNING_SECRET =
   process.env.PAYMENT_SIGNING_SECRET || crypto.randomBytes(32).toString('hex');
 const ADMIN_SESSION_SECRET =
@@ -126,7 +133,7 @@ function getRazorpayAuthHeader(keyId: string, keySecret: string): string {
 }
 
 function buildCookieOptions(req: Request, maxAgeMs: number) {
-  const isHttps = req.secure || req.header('x-forwarded-proto') === 'https';
+  const isHttps = isHttpsRequest(req);
   return {
     httpOnly: true,
     secure: isHttps,
@@ -138,7 +145,7 @@ function buildCookieOptions(req: Request, maxAgeMs: number) {
 }
 
 function clearAuthCookies(req: Request, res: Response) {
-  const isHttps = req.secure || req.header('x-forwarded-proto') === 'https';
+  const isHttps = isHttpsRequest(req);
   const base = {
     httpOnly: true,
     secure: isHttps,
@@ -153,6 +160,25 @@ function clearAuthCookies(req: Request, res: Response) {
 export async function createServerApp(options: ServerAppOptions = {}) {
   const app = express();
   app.set('trust proxy', 1);
+
+  // Public health checks registered FIRST before all CORS, auth, CSRF, or body-parsing middleware
+  // so Render and uptime monitors always receive HTTP 200 regardless of headers or origin.
+  const healthPayload = {
+    ok: true,
+    status: 'healthy',
+    service: 'SHOE BOX Backend API',
+    store: 'SHOE BOX',
+    codAvailable: false,
+    shippingScope: 'IN',
+  };
+  app.options(['/healthz', '/api/health'], (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    return res.status(204).end();
+  });
+  app.get(['/healthz', '/api/health'], (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    return res.status(200).json(healthPayload);
+  });
 
   // Privacy safeguard: prevent search engines from indexing admin or auth routes
   app.use(['/admin', '/api/admin', '/api/auth'], (_req: Request, res: Response, next: NextFunction) => {
@@ -182,11 +208,19 @@ export async function createServerApp(options: ServerAppOptions = {}) {
     o.trim().replace(/\/+$/, '').toLowerCase()
   );
 
-  // Strict allowlist CORS support for split deployments (e.g. shoeboxstore.in -> separate API host)
+  // Strict allowlist CORS support for split deployments (e.g. shoeboxstore.in -> Render API)
+  // Also permits same-host Origin behind reverse proxies such as Render / Cloudflare.
   app.use('/api', (req: Request, res: Response, next: NextFunction) => {
-    const origin = (req.header('origin') || '').trim().replace(/\/+$/, '').toLowerCase();
-    if (origin && allowedOrigins.includes(origin)) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
+    const rawOrigin = (req.header('origin') || '').trim().replace(/\/+$/, '');
+    const normalizedOrigin = rawOrigin.toLowerCase();
+    const requestHost = extractRequestHost(req);
+    const originAllowed = Boolean(
+      normalizedOrigin &&
+        (allowedOrigins.includes(normalizedOrigin) ||
+          isSameHostOrigin(normalizedOrigin, requestHost))
+    );
+    if (originAllowed) {
+      res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
@@ -196,7 +230,7 @@ export async function createServerApp(options: ServerAppOptions = {}) {
       );
     }
     if (req.method === 'OPTIONS') {
-      return res.status(origin && allowedOrigins.includes(origin) ? 204 : 403).end();
+      return res.status(originAllowed ? 204 : 403).end();
     }
     return next();
   });
@@ -564,16 +598,6 @@ export async function createServerApp(options: ServerAppOptions = {}) {
 
   app.use(express.json({ limit: '512kb' }));
 
-  app.get(['/api/health', '/healthz'], (_req: Request, res: Response) => {
-    res.json({
-      ok: true,
-      service: 'SHOE BOX Backend API',
-      store: 'SHOE BOX',
-      codAvailable: false,
-      shippingScope: 'IN',
-    });
-  });
-
   // ---------------------------------------------------------------------------
   // Server-Side Auth Session, Admin RBAC Verification, Rate Limit & Logout
   // ---------------------------------------------------------------------------
@@ -608,7 +632,7 @@ export async function createServerApp(options: ServerAppOptions = {}) {
         const cookies = parseCookies(req.header('cookie'));
         if (cookies[ADMIN_SESSION_COOKIE]) {
           sessionManager.revokeSessionToken(cookies[ADMIN_SESSION_COOKIE]);
-          const isHttps = req.secure || req.header('x-forwarded-proto') === 'https';
+          const isHttps = isHttpsRequest(req);
           res.clearCookie(ADMIN_SESSION_COOKIE, {
             httpOnly: true,
             secure: isHttps,
@@ -2219,16 +2243,36 @@ export async function createServerApp(options: ServerAppOptions = {}) {
   return app;
 }
 
-const isDirectEntry =
-  Boolean(process.argv[1]) &&
-  fs.realpathSync(process.argv[1]) === fs.realpathSync(__filename);
+let isDirectEntry = false;
+try {
+  isDirectEntry =
+    Boolean(process.argv[1]) &&
+    fs.realpathSync(process.argv[1]) === fs.realpathSync(__filename);
+} catch {
+  isDirectEntry = false;
+}
 
 if (isDirectEntry) {
   createServerApp()
     .then((app) => {
-      app.listen(PORT, '0.0.0.0', () => {
-        console.log(`SHOE BOX server listening on http://0.0.0.0:${PORT}`);
+      const server = app.listen(PORT, '0.0.0.0', () => {
+        console.log(
+          `SHOE BOX server listening on http://0.0.0.0:${PORT} (env=${process.env.NODE_ENV || 'development'}, node=${process.version})`
+        );
       });
+      // Render's load balancer requires keepAliveTimeout > 60s to prevent 502 Bad Gateway races.
+      server.keepAliveTimeout = 120_000;
+      server.headersTimeout = 125_000;
+
+      const shutdown = (signal: string) => {
+        console.log(`Received ${signal}, shutting down gracefully...`);
+        server.close(() => {
+          process.exit(0);
+        });
+        setTimeout(() => process.exit(0), 10_000).unref();
+      };
+      process.once('SIGTERM', () => shutdown('SIGTERM'));
+      process.once('SIGINT', () => shutdown('SIGINT'));
     })
     .catch((err) => {
       console.error('Failed to start server:', err);

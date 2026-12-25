@@ -485,3 +485,74 @@ test('Firestore-promoted verified admin can establish server session and access 
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('Render health checks (/healthz, /api/health) return HTTP 200 publicly and CORS honors same-host proxy headers', async () => {
+  const prevRenderUrl = process.env.RENDER_EXTERNAL_URL;
+  process.env.RENDER_EXTERNAL_URL = 'https://shoe-box-custom.onrender.com';
+  const app = await createServerApp({
+    skipVite: true,
+    certsProvider: async () => ({}),
+  });
+
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve, reject) => {
+    server.once('listening', () => resolve());
+    server.once('error', (err) => reject(err));
+  });
+  const port = (server.address() as AddressInfo).port;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    // /healthz and /api/health stay publicly reachable even with untrusted Origin or missing auth
+    for (const path of ['/healthz', '/api/health']) {
+      const getRes = await fetch(`${baseUrl}${path}`, {
+        headers: { Origin: 'https://untrusted-monitor.example' },
+      });
+      assert.equal(getRes.status, 200, `Expected 200 on GET ${path}`);
+      const body = (await getRes.json()) as { ok: boolean; status: string };
+      assert.equal(body.ok, true);
+      assert.equal(body.status, 'healthy');
+
+      const headRes = await fetch(`${baseUrl}${path}`, { method: 'HEAD' });
+      assert.equal(headRes.status, 200, `Expected 200 on HEAD ${path}`);
+
+      const optRes = await fetch(`${baseUrl}${path}`, { method: 'OPTIONS' });
+      assert.equal(optRes.status, 204, `Expected 204 on OPTIONS ${path}`);
+    }
+
+    // RENDER_EXTERNAL_URL is allowed on CORS preflight
+    const renderCors = await fetch(`${baseUrl}/api/admin/auth/precheck`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://shoe-box-custom.onrender.com' },
+    });
+    assert.equal(renderCors.status, 204);
+    assert.equal(
+      renderCors.headers.get('access-control-allow-origin'),
+      'https://shoe-box-custom.onrender.com'
+    );
+
+    // Same-host Origin behind comma-separated x-forwarded-host proxy is allowed
+    const sameHostCors = await fetch(`${baseUrl}/api/admin/auth/precheck`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://preview-proxy.onrender.com',
+        'X-Forwarded-Host': 'preview-proxy.onrender.com, internal.render',
+      },
+    });
+    assert.equal(sameHostCors.status, 204);
+
+    // Truly untrusted cross-origin preflight stays blocked with HTTP 403
+    const evilCors = await fetch(`${baseUrl}/api/admin/auth/precheck`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil-attacker.example' },
+    });
+    assert.equal(evilCors.status, 403);
+  } finally {
+    if (prevRenderUrl === undefined) {
+      delete process.env.RENDER_EXTERNAL_URL;
+    } else {
+      process.env.RENDER_EXTERNAL_URL = prevRenderUrl;
+    }
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

@@ -729,15 +729,41 @@ export function getAllowedOrigins(env: NodeJS.ProcessEnv = process.env): string[
       out.add(trimmed);
     }
   }
-  const appUrl = (env.APP_URL || '').trim();
-  if (appUrl) {
+  for (const candidateUrl of [env.APP_URL, env.RENDER_EXTERNAL_URL]) {
+    const trimmedUrl = (candidateUrl || '').trim();
+    if (!trimmedUrl) continue;
     try {
-      out.add(new URL(appUrl).origin.toLowerCase());
+      out.add(new URL(trimmedUrl).origin.toLowerCase());
     } catch {
-      // Ignore malformed APP_URL
+      // Ignore malformed origin URLs
     }
   }
   return Array.from(out);
+}
+
+export function extractRequestHost(req: Request): string {
+  const forwardedHost = req.header('x-forwarded-host');
+  if (forwardedHost) {
+    return forwardedHost.split(',')[0].trim().toLowerCase();
+  }
+  return (req.header('host') || '').trim().toLowerCase();
+}
+
+export function isHttpsRequest(req: Request): boolean {
+  const forwardedProto = (req.header('x-forwarded-proto') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  return req.secure || forwardedProto === 'https';
+}
+
+export function isSameHostOrigin(origin: string, expectedHost: string): boolean {
+  if (!origin || !expectedHost) return false;
+  try {
+    return new URL(origin).host.toLowerCase() === expectedHost.toLowerCase();
+  } catch {
+    return false;
+  }
 }
 
 export function verifySameOriginRequest(
@@ -755,7 +781,7 @@ export function verifySameOriginRequest(
   if (req.header('x-requested-with') === 'XMLHttpRequest') {
     return true;
   }
-  const expectedHost = (req.header('x-forwarded-host') || req.header('host') || '').toLowerCase();
+  const expectedHost = extractRequestHost(req);
   const origin = req.header('origin');
   if (origin) {
     try {
