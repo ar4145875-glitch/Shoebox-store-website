@@ -2256,8 +2256,9 @@ if (isDirectEntry) {
   createServerApp()
     .then((app) => {
       const server = app.listen(PORT, '0.0.0.0', () => {
+        const { gatewayConfigured } = getGatewayEnv();
         console.log(
-          `SHOE BOX server listening on http://0.0.0.0:${PORT} (env=${process.env.NODE_ENV || 'development'}, node=${process.version})`
+          `SHOE BOX server listening on http://0.0.0.0:${PORT} (env=${process.env.NODE_ENV || 'development'}, node=${process.version}, payments=${gatewayConfigured ? 'configured' : 'optional-disabled'})`
         );
       });
       // Render's load balancer requires keepAliveTimeout > 60s to prevent 502 Bad Gateway races.

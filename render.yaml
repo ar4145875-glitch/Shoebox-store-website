@@ -17,14 +17,10 @@ services:
       - key: ALLOWED_ORIGINS
         value: https://shoeboxstore.in,https://www.shoeboxstore.in
       - key: ADMIN_EMAILS
-        value: mirbasit804@gmail.com
+        value: ar4145875@gmail.com,mirbasit804@gmail.com
       - key: ADMIN_SESSION_SECRET
         generateValue: true
       - key: PAYMENT_SIGNING_SECRET
         generateValue: true
-      - key: RAZORPAY_KEY_ID
-        sync: false
-      - key: RAZORPAY_KEY_SECRET
-        sync: false
-      - key: RAZORPAY_WEBHOOK_SECRET
-        sync: false
+      # Optional: Add RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, and RAZORPAY_WEBHOOK_SECRET
+      # directly in the Render Dashboard Environment tab later when enabling online payments.
