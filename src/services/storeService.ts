@@ -47,7 +47,9 @@ import {
   DEFAULT_HOMEPAGE_CONFIG,
   DEFAULT_STORE_SETTINGS,
   getAvailableStockForSize,
+  inferProductImageMimeType,
   slugifyCategory,
+  validateProductImageFile,
 } from '../utils/commerce';
 
 export function cleanFirestoreData<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
@@ -614,17 +616,15 @@ export function uploadImageToStorage(
   onProgress?: (percent: number) => void
 ): Promise<string> {
   return new Promise((resolve, reject) => {
-    if (!file.type.startsWith('image/')) {
-      reject(new Error('Only image files (JPG, PNG, WEBP) are supported.'));
+    const validationError = validateProductImageFile(file);
+    if (validationError) {
+      reject(new Error(validationError));
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      reject(new Error('Image size must be 5 MB or less.'));
-      return;
-    }
+    const contentType = inferProductImageMimeType(file) || 'image/jpeg';
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storageRef = ref(storage, `${folder}/${Date.now()}-${safeName}`);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+    const uploadTask = uploadBytesResumable(storageRef, file, { contentType });
 
     uploadTask.on(
       'state_changed',

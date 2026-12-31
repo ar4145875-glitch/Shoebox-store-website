@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Download,
   Edit2,
   Eye,
   EyeOff,
   FileSpreadsheet,
   ImagePlus,
+  Loader2,
   Plus,
   RefreshCw,
   Search,
@@ -26,10 +28,22 @@ import type { Product } from '../../types';
 import {
   calculateDiscountPercentage,
   formatCurrency,
+  formatStorageUploadError,
   isSafeUrl,
+  MAX_PRODUCT_IMAGES,
   parseAndValidateProductsCsv,
+  setPrimaryImageAtFront,
+  validateProductImageFile,
   validateProductInput,
 } from '../../utils/commerce';
+
+interface PendingImagePreview {
+  id: string;
+  name: string;
+  url: string;
+  progress: number;
+  error?: string;
+}
 
 const STANDARD_SIZES = ['4', '5', '6', '7', '8', '9', '10', '11', '12'];
 
@@ -67,9 +81,13 @@ export function AdminProductsPanel({
   const [isBestSeller, setIsBestSeller] = useState(false);
 
   const [images, setImages] = useState<string[]>([]);
+  const [removedStorageUrls, setRemovedStorageUrls] = useState<string[]>([]);
+  const [pendingPreviews, setPendingPreviews] = useState<PendingImagePreview[]>([]);
+  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const activeObjectUrlsRef = useRef<Set<string>>(new Set());
 
   const [sizeStock, setSizeStock] = useState<Record<string, number>>({
     '7': 5,
@@ -82,6 +100,30 @@ export function AdminProductsPanel({
   const [colorInput, setColorInput] = useState('');
   const [saving, setSaving] = useState(false);
   const [formErrors, setFormErrors] = useState<string[]>([]);
+
+  const revokeObjectUrl = (url: string) => {
+    if (activeObjectUrlsRef.current.has(url)) {
+      URL.revokeObjectURL(url);
+      activeObjectUrlsRef.current.delete(url);
+    }
+  };
+
+  const clearPendingPreviews = () => {
+    for (const url of activeObjectUrlsRef.current) {
+      URL.revokeObjectURL(url);
+    }
+    activeObjectUrlsRef.current.clear();
+    setPendingPreviews([]);
+  };
+
+  useEffect(() => {
+    return () => {
+      for (const url of activeObjectUrlsRef.current) {
+        URL.revokeObjectURL(url);
+      }
+      activeObjectUrlsRef.current.clear();
+    };
+  }, []);
 
   const totalStock = useMemo(
     () => Object.values(sizeStock).reduce((sum, n) => sum + Math.max(0, Number(n) || 0), 0),
@@ -102,6 +144,9 @@ export function AdminProductsPanel({
     setIsNewArrival(true);
     setIsBestSeller(false);
     setImages([]);
+    setRemovedStorageUrls([]);
+    clearPendingPreviews();
+    setUploadErrors([]);
     setImageUrlInput('');
     setSizeStock({ '7': 5, '8': 5, '9': 5 });
     setColors(['Black']);
@@ -137,6 +182,9 @@ export function AdminProductsPanel({
     setIsNewArrival(Boolean(product.isNewArrival));
     setIsBestSeller(Boolean(product.isBestSeller));
     setImages(product.images || []);
+    setRemovedStorageUrls([]);
+    clearPendingPreviews();
+    setUploadErrors([]);
     setSizeStock(product.sizeStock || {});
     setColors(product.colors || ['Black']);
     setFormErrors([]);
@@ -180,53 +228,158 @@ export function AdminProductsPanel({
     }
   };
 
-  const handleFileUpload = async (files: FileList | null, replaceIndex?: number) => {
-    if (!files || files.length === 0) return;
+  const handleFileUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+    replaceIndex?: number
+  ) => {
+    const selectedFiles = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = '';
+    if (selectedFiles.length === 0) return;
+
+    setUploadErrors([]);
+
+    const isReplace = typeof replaceIndex === 'number';
+    const remainingSlots = isReplace ? 1 : Math.max(0, MAX_PRODUCT_IMAGES - images.length);
+    if (remainingSlots <= 0) {
+      const msg = `Maximum ${MAX_PRODUCT_IMAGES} images allowed per product. Delete an existing image to upload another.`;
+      setUploadErrors([msg]);
+      showToast(msg, 'error');
+      return;
+    }
+
+    const errors: string[] = [];
+    const filesToProcess = selectedFiles.slice(0, remainingSlots);
+    if (!isReplace && selectedFiles.length > remainingSlots) {
+      errors.push(
+        `Only ${remainingSlots} more image(s) fit within the ${MAX_PRODUCT_IMAGES}-image limit.`
+      );
+    }
+
+    const validQueue: { file: File; preview: PendingImagePreview }[] = [];
+    for (const file of filesToProcess) {
+      const validationError = validateProductImageFile(file);
+      if (validationError) {
+        errors.push(`${file.name}: ${validationError}`);
+        continue;
+      }
+      const objectUrl = URL.createObjectURL(file);
+      activeObjectUrlsRef.current.add(objectUrl);
+      validQueue.push({
+        file,
+        preview: {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          name: file.name,
+          url: objectUrl,
+          progress: 0,
+        },
+      });
+    }
+
+    if (validQueue.length === 0) {
+      setUploadErrors(errors);
+      showToast(errors[0] || 'No valid JPG, PNG, or WEBP images selected.', 'error');
+      return;
+    }
+
+    setPendingPreviews((prev) => [...prev, ...validQueue.map((item) => item.preview)]);
     setUploadingImage(true);
     setUploadProgress(0);
+
+    let uploadedCount = 0;
+    const totalCount = validQueue.length;
+
     try {
-      const uploadedUrls: string[] = [];
-      for (const file of Array.from(files)) {
-        const url = await uploadImageToStorage(file, 'products', setUploadProgress);
-        uploadedUrls.push(url);
+      for (let i = 0; i < validQueue.length; i++) {
+        const { file, preview } = validQueue[i];
+        try {
+          const url = await uploadImageToStorage(file, 'products', (pct) => {
+            setPendingPreviews((prev) =>
+              prev.map((p) => (p.id === preview.id ? { ...p, progress: pct } : p))
+            );
+            const overall = Math.round(((i + pct / 100) / totalCount) * 100);
+            setUploadProgress(overall);
+          });
+
+          if (isReplace && typeof replaceIndex === 'number') {
+            const oldUrl = images[replaceIndex];
+            if (oldUrl && oldUrl.includes('firebasestorage')) {
+              setRemovedStorageUrls((prev) => [...prev, oldUrl]);
+            }
+            setImages((prev) => prev.map((u, idx) => (idx === replaceIndex ? url : u)));
+          } else {
+            setImages((prev) => [...prev, url].slice(0, MAX_PRODUCT_IMAGES));
+          }
+
+          uploadedCount += 1;
+          setPendingPreviews((prev) => prev.filter((p) => p.id !== preview.id));
+          revokeObjectUrl(preview.url);
+        } catch (err) {
+          const friendly = formatStorageUploadError(err, file.name);
+          errors.push(friendly);
+          setPendingPreviews((prev) =>
+            prev.map((p) => (p.id === preview.id ? { ...p, error: friendly } : p))
+          );
+        }
       }
-      if (typeof replaceIndex === 'number') {
-        setImages((prev) =>
-          prev.map((u, idx) => (idx === replaceIndex ? uploadedUrls[0] : u))
+
+      if (errors.length > 0) {
+        setUploadErrors(errors);
+      }
+
+      if (uploadedCount > 0 && errors.length === 0) {
+        showToast(
+          uploadedCount === 1
+            ? 'Image uploaded to permanent Firebase Storage.'
+            : `${uploadedCount} images uploaded to permanent Firebase Storage.`,
+          'success'
+        );
+      } else if (uploadedCount > 0) {
+        showToast(
+          `Uploaded ${uploadedCount} image(s); ${errors.length} failed. Review the error notice below.`,
+          'info'
         );
       } else {
-        setImages((prev) => [...prev, ...uploadedUrls].slice(0, 8));
+        showToast(errors[0] || 'Image upload failed.', 'error');
       }
-      showToast('Image uploaded to Firebase Storage.', 'success');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Upload failed';
-      showToast(
-        message.includes('storage/unauthorized')
-          ? 'Firebase Storage rules denied upload. Enable authenticated write rules in Firebase Console > Storage, or paste an image URL below.'
-          : message,
-        'error'
-      );
     } finally {
       setUploadingImage(false);
       setUploadProgress(0);
     }
   };
 
+  const handleDismissPendingPreview = (id: string) => {
+    setPendingPreviews((prev) => {
+      const target = prev.find((p) => p.id === id);
+      if (target) revokeObjectUrl(target.url);
+      return prev.filter((p) => p.id !== id);
+    });
+  };
+
   const handleAddImageUrl = () => {
+    setUploadErrors([]);
     const trimmed = imageUrlInput.trim();
+    if (images.length >= MAX_PRODUCT_IMAGES) {
+      showToast(`Maximum ${MAX_PRODUCT_IMAGES} images allowed per product.`, 'error');
+      return;
+    }
     if (!isSafeUrl(trimmed)) {
       showToast('Enter a valid https:// image URL.', 'error');
       return;
     }
-    setImages((prev) => [...prev, trimmed].slice(0, 8));
+    setImages((prev) => [...prev, trimmed].slice(0, MAX_PRODUCT_IMAGES));
     setImageUrlInput('');
   };
 
-  const handleRemoveImage = async (idx: number) => {
+  const handleSetPrimaryImage = (idx: number) => {
+    setImages((prev) => setPrimaryImageAtFront(prev, idx));
+    showToast('Primary product image updated. Save product to publish.', 'info');
+  };
+
+  const handleRemoveImage = (idx: number) => {
     const target = images[idx];
     setImages((prev) => prev.filter((_, i) => i !== idx));
-    if (target) {
-      await deleteImageFromStorage(target);
+    if (target && target.includes('firebasestorage')) {
+      setRemovedStorageUrls((prev) => [...prev, target]);
     }
   };
 
@@ -325,6 +478,11 @@ export function AdminProductsPanel({
             }
           : undefined
       );
+      if (removedStorageUrls.length > 0) {
+        const kept = new Set(images);
+        const toDelete = Array.from(new Set(removedStorageUrls)).filter((u) => !kept.has(u));
+        await Promise.allSettled(toDelete.map((u) => deleteImageFromStorage(u)));
+      }
       showToast(editingId ? 'Product updated.' : 'Product published to store.', 'success');
       setFormOpen(false);
       resetForm();
@@ -365,8 +523,8 @@ export function AdminProductsPanel({
     try {
       await deleteProduct(product.id);
       showToast(`Deleted "${product.name}".`, 'info');
-    } catch {
-      showToast('Failed to delete product.', 'error');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete product.', 'error');
     }
   };
 
@@ -648,38 +806,62 @@ export function AdminProductsPanel({
           </div>
 
           {/* 7. Product Images Upload */}
-          <div className="space-y-3 p-4 bg-[#F4F8FF] border border-zinc-200 rounded-xl">
+          <div className="space-y-3 p-4 bg-[#F4F8FF] border border-[#DCE7F5] rounded-xl">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-semibold text-zinc-900">
-                  7. Product Images ({images.length}/8)
+                <p className="text-xs font-semibold text-[#0B1530]">
+                  7. Product Images ({images.length}/{MAX_PRODUCT_IMAGES})
                 </p>
-                <p className="text-[11px] text-zinc-500">
-                  Upload multiple JPG/PNG/WEBP photos to Firebase Storage or add HTTPS URLs.
+                <p className="text-[11px] text-zinc-600">
+                  Upload JPG, PNG, or WEBP photos (max 5 MB each) from mobile or desktop. Image #1 is shown as the Primary storefront photo.
                 </p>
               </div>
-              <label className="inline-flex items-center gap-2 px-3.5 py-2 bg-zinc-950 hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors">
-                <Upload className="w-3.5 h-3.5" />
+              <label
+                className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-[#1D4ED8] hover:bg-[#1E3A8A] text-white text-xs font-semibold rounded-lg transition-colors ${
+                  uploadingImage ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+                }`}
+              >
+                {uploadingImage ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5" />
+                )}
                 <span>
-                  {uploadingImage ? `Uploading ${uploadProgress}%...` : 'Upload Images'}
+                  {uploadingImage ? `Uploading ${uploadProgress}%...` : 'Upload Photos'}
                 </span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   multiple
                   disabled={uploadingImage}
-                  onChange={(e) => handleFileUpload(e.target.files)}
+                  onChange={(e) => handleFileUpload(e)}
                   className="sr-only"
                 />
               </label>
             </div>
+
+            {uploadErrors.length > 0 && (
+              <div
+                role="alert"
+                className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-900 space-y-1"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1 flex-1">
+                    {uploadErrors.map((err, i) => (
+                      <p key={i}>{err}</p>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="flex gap-2">
               <input
                 type="url"
                 value={imageUrlInput}
                 onChange={(e) => setImageUrlInput(e.target.value)}
-                placeholder="Or paste direct image URL (https://...)"
+                placeholder="Or paste direct HTTPS image URL (https://...)"
                 className="flex-1 px-3 py-2 border border-zinc-300 rounded-lg text-xs bg-white"
               />
               <button
@@ -692,40 +874,99 @@ export function AdminProductsPanel({
               </button>
             </div>
 
-            {images.length > 0 && (
+            {(images.length > 0 || pendingPreviews.length > 0) && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                 {images.map((url, idx) => (
                   <div
                     key={`${url}-${idx}`}
-                    className="border border-zinc-200 bg-white rounded-lg p-2 space-y-2"
+                    className={`bg-white rounded-lg p-2 space-y-2 border ${
+                      idx === 0 ? 'border-[#1D4ED8] ring-1 ring-[#1D4ED8]/20' : 'border-zinc-200'
+                    }`}
                   >
-                    <div className="aspect-square rounded overflow-hidden bg-zinc-100">
+                    <div className="relative aspect-square rounded overflow-hidden bg-zinc-100">
                       <img
                         src={url}
-                        alt={`Upload preview ${idx + 1}`}
+                        alt={`Product image ${idx + 1}${idx === 0 ? ' (Primary)' : ''}`}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
+                      {idx === 0 && (
+                        <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-[#1D4ED8] text-white text-[10px] font-bold uppercase tracking-wide">
+                          Primary
+                        </span>
+                      )}
                     </div>
-                    <div className="flex items-center justify-between text-[11px]">
-                      <label className="inline-flex items-center gap-1 text-zinc-700 hover:text-[#1D4ED8] cursor-pointer font-medium">
-                        <RefreshCw className="w-3 h-3" />
-                        <span>Replace</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => handleFileUpload(e.target.files, idx)}
-                          className="sr-only"
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveImage(idx)}
-                        aria-label={`Delete image ${idx + 1}`}
-                        className="text-red-600 hover:underline font-medium"
-                      >
-                        Delete
-                      </button>
+                    <div className="space-y-1.5">
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleSetPrimaryImage(idx)}
+                          className="w-full py-1 px-2 rounded border border-[#DCE7F5] bg-[#F4F8FF] hover:bg-[#1D4ED8] hover:text-white hover:border-[#1D4ED8] text-[#1D4ED8] text-[11px] font-semibold transition-colors"
+                        >
+                          Set as Primary
+                        </button>
+                      )}
+                      <div className="flex items-center justify-between text-[11px]">
+                        <label
+                          className={`inline-flex items-center gap-1 text-zinc-700 hover:text-[#1D4ED8] font-medium ${
+                            uploadingImage ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
+                          }`}
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          <span>Replace</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={uploadingImage}
+                            onChange={(e) => handleFileUpload(e, idx)}
+                            className="sr-only"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImage(idx)}
+                          aria-label={`Delete image ${idx + 1}`}
+                          className="text-red-600 hover:underline font-medium"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {pendingPreviews.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`bg-white rounded-lg p-2 space-y-2 border ${
+                      item.error ? 'border-red-300' : 'border-[#1D4ED8]/40'
+                    }`}
+                  >
+                    <div className="relative aspect-square rounded overflow-hidden bg-zinc-100">
+                      <img
+                        src={item.url}
+                        alt={`Local preview: ${item.name}`}
+                        className={`w-full h-full object-cover ${
+                          item.error ? 'opacity-50 grayscale' : 'opacity-75'
+                        }`}
+                      />
+                      <div className="absolute inset-x-0 bottom-0 px-2 py-1 bg-[#0B1530]/80 text-white text-[10px] font-semibold text-center">
+                        {item.error ? 'Upload failed' : `Uploading ${item.progress}%`}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-1 text-[10px]">
+                      <span className="truncate text-zinc-600" title={item.name}>
+                        {item.name}
+                      </span>
+                      {item.error && (
+                        <button
+                          type="button"
+                          onClick={() => handleDismissPendingPreview(item.id)}
+                          className="text-red-600 hover:underline font-semibold shrink-0"
+                        >
+                          Dismiss
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -905,10 +1146,16 @@ export function AdminProductsPanel({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingImage}
               className="px-6 py-2.5 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
             >
-              {saving ? 'Saving...' : editingId ? 'Update Product' : 'Save Product'}
+              {uploadingImage
+                ? 'Waiting for upload...'
+                : saving
+                  ? 'Saving...'
+                  : editingId
+                    ? 'Update Product'
+                    : 'Save Product'}
             </button>
           </div>
         </form>

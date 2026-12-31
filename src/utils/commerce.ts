@@ -285,6 +285,78 @@ export function isSafeUrl(url: string): boolean {
   }
 }
 
+export const ALLOWED_PRODUCT_IMAGE_MIME_TYPES = [
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+] as const;
+
+export const ALLOWED_PRODUCT_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'] as const;
+
+export const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_PRODUCT_IMAGES = 8;
+
+export function inferProductImageMimeType(file: { name: string; type: string }): string | null {
+  const mime = (file.type || '').trim().toLowerCase();
+  if (mime) {
+    if (mime === 'image/jpg') return 'image/jpeg';
+    if ((ALLOWED_PRODUCT_IMAGE_MIME_TYPES as readonly string[]).includes(mime)) {
+      return mime;
+    }
+    return null;
+  }
+
+  const lowerName = (file.name || '').trim().toLowerCase();
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) return 'image/jpeg';
+  if (lowerName.endsWith('.png')) return 'image/png';
+  if (lowerName.endsWith('.webp')) return 'image/webp';
+  return null;
+}
+
+export function validateProductImageFile(file: {
+  name: string;
+  type: string;
+  size: number;
+}): string | null {
+  const mime = inferProductImageMimeType(file);
+  if (!mime) {
+    return 'Only JPG, PNG, and WEBP images are allowed.';
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return 'Selected image file is empty.';
+  }
+  if (file.size > MAX_PRODUCT_IMAGE_BYTES) {
+    return 'Image size must be 5 MB or less.';
+  }
+  return null;
+}
+
+export function setPrimaryImageAtFront(images: string[], index: number): string[] {
+  if (index <= 0 || index >= images.length) return [...images];
+  const selected = images[index];
+  return [selected, ...images.filter((_, idx) => idx !== index)];
+}
+
+export function formatStorageUploadError(err: unknown, fileName?: string): string {
+  const raw = err instanceof Error ? err.message : String(err || 'Upload failed');
+  const prefix = fileName ? `${fileName}: ` : '';
+
+  if (raw.includes('storage/unauthorized')) {
+    return `${prefix}Firebase Storage denied upload (storage/unauthorized). Confirm your admin account is signed in and Storage write rules are enabled in Firebase Console > Storage.`;
+  }
+  if (raw.includes('storage/bucket-not-found') || raw.includes('storage/no-default-bucket')) {
+    return `${prefix}Firebase Storage bucket is not configured. Enable Storage in Firebase Console.`;
+  }
+  if (raw.includes('storage/retry-limit-exceeded')) {
+    return `${prefix}Upload timed out. Check your internet connection and try again.`;
+  }
+  if (raw.includes('storage/canceled')) {
+    return `${prefix}Upload was cancelled before completion.`;
+  }
+  return `${prefix}${raw}`;
+}
+
 export function isValidIndianPinCode(pinCode: string): boolean {
   return /^[1-9][0-9]{5}$/.test(pinCode.trim());
 }

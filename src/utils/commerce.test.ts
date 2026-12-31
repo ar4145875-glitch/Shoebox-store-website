@@ -11,14 +11,19 @@ import {
   DEFAULT_STORE_SETTINGS,
   filterAndSortProducts,
   formatPaymentMethodLabel,
+  formatStorageUploadError,
+  inferProductImageMimeType,
   isAdminEmail,
   isValidIndianPinCode,
+  MAX_PRODUCT_IMAGE_BYTES,
   OFFICIAL_FACEBOOK_URL,
   OFFICIAL_INSTAGRAM_URL,
   parseAndValidateProductsCsv,
+  setPrimaryImageAtFront,
   slugifyCategory,
   validateCartStock,
   validateCheckoutForm,
+  validateProductImageFile,
   validateProductInput,
 } from './commerce';
 import type { CartItem, Coupon, Product } from '../types';
@@ -247,3 +252,66 @@ test('CSV product bulk importer validates every row strictly before importing', 
   assert.equal(res.validProducts[0].stockQuantity, 12);
   assert.equal(res.rowErrors.length, 1);
 });
+
+test('product image validation strictly permits JPG, PNG, and WEBP up to 5 MB', () => {
+  assert.equal(
+    validateProductImageFile({ name: 'sneaker.jpg', type: 'image/jpeg', size: 120_000 }),
+    null
+  );
+  assert.equal(
+    validateProductImageFile({ name: 'runner.png', type: 'image/png', size: 450_000 }),
+    null
+  );
+  assert.equal(
+    validateProductImageFile({ name: 'boot.webp', type: 'image/webp', size: 220_000 }),
+    null
+  );
+  // Mobile pickers sometimes omit MIME type
+  assert.equal(
+    inferProductImageMimeType({ name: 'PHOTO.JPEG', type: '' }),
+    'image/jpeg'
+  );
+  assert.equal(
+    validateProductImageFile({ name: 'photo.webp', type: '', size: 100_000 }),
+    null
+  );
+  // Reject non-allowed formats
+  assert.match(
+    validateProductImageFile({ name: 'vector.svg', type: 'image/svg+xml', size: 5_000 }) || '',
+    /JPG, PNG, and WEBP/
+  );
+  assert.match(
+    validateProductImageFile({ name: 'anim.gif', type: 'image/gif', size: 50_000 }) || '',
+    /JPG, PNG, and WEBP/
+  );
+  assert.match(
+    validateProductImageFile({ name: 'doc.pdf', type: 'application/pdf', size: 50_000 }) || '',
+    /JPG, PNG, and WEBP/
+  );
+  // Reject empty and oversized files
+  assert.match(
+    validateProductImageFile({ name: 'empty.png', type: 'image/png', size: 0 }) || '',
+    /empty/
+  );
+  assert.match(
+    validateProductImageFile({
+      name: 'huge.jpg',
+      type: 'image/jpeg',
+      size: MAX_PRODUCT_IMAGE_BYTES + 1,
+    }) || '',
+    /5 MB/
+  );
+});
+
+test('setPrimaryImageAtFront moves chosen image to index 0 without mutation and formats storage errors clearly', () => {
+  const original = ['a.jpg', 'b.jpg', 'c.jpg'];
+  const reordered = setPrimaryImageAtFront(original, 2);
+  assert.deepEqual(reordered, ['c.jpg', 'a.jpg', 'b.jpg']);
+  assert.deepEqual(original, ['a.jpg', 'b.jpg', 'c.jpg']);
+  assert.deepEqual(setPrimaryImageAtFront(original, 0), ['a.jpg', 'b.jpg', 'c.jpg']);
+
+  const unauthMsg = formatStorageUploadError(new Error('storage/unauthorized'), 'hero.jpg');
+  assert.match(unauthMsg, /hero\.jpg/);
+  assert.match(unauthMsg, /storage\/unauthorized/);
+});
+
