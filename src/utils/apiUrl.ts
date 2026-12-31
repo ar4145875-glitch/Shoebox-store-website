@@ -1,20 +1,53 @@
+export const PRODUCTION_RENDER_API_URL = 'https://shoe-box-api.onrender.com';
+
+const SPLIT_STATIC_HOSTNAMES = new Set([
+  'shoeboxstore.in',
+  'www.shoeboxstore.in',
+]);
+
+function normalizeBaseUrl(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/api$/i, '');
+}
+
 /**
- * Resolves relative `/api/...` paths against an optional production API origin.
+ * Pure resolver used by runtime calls and unit tests.
  *
- * - On same-origin full-stack hosts (AI Studio, Cloud Run, Render, or Netlify with
- *   `/api/*` proxy rules), leave `VITE_API_BASE_URL` empty so requests stay relative.
- * - On split deployments (e.g. static frontend on Netlify + Express backend on
- *   Render/Railway/Cloud Run), set `VITE_API_BASE_URL` to the backend origin
- *   such as `https://api.shoeboxstore.in`.
+ * Priority:
+ * 1. Explicit `VITE_API_BASE_URL` environment variable (trimmed, trailing `/api` stripped).
+ * 2. When hosted on Netlify / custom static storefront domains (`shoeboxstore.in`,
+ *    `www.shoeboxstore.in`, `*.netlify.app`), route directly to the deployed Render
+ *    Express backend so API calls always return JSON even if proxy rules are missing.
+ * 3. Otherwise (local dev, AI Studio preview, or same-origin Render host), keep
+ *    relative `/api/...` paths.
  */
+export function resolveApiBaseUrl(params?: {
+  envBaseUrl?: string;
+  hostname?: string;
+}): string {
+  const envVal = normalizeBaseUrl(params?.envBaseUrl || '');
+  if (envVal) return envVal;
+
+  const host = (params?.hostname || '').trim().toLowerCase();
+  if (host && (SPLIT_STATIC_HOSTNAMES.has(host) || host.endsWith('.netlify.app'))) {
+    return PRODUCTION_RENDER_API_URL;
+  }
+
+  return '';
+}
+
 export function getApiBaseUrl(): string {
-  const raw =
+  const envBaseUrl =
     typeof import.meta !== 'undefined' &&
     import.meta.env &&
     typeof import.meta.env.VITE_API_BASE_URL === 'string'
       ? import.meta.env.VITE_API_BASE_URL
       : '';
-  return raw.trim().replace(/\/+$/, '');
+  const hostname =
+    typeof window !== 'undefined' && window.location ? window.location.hostname : '';
+  return resolveApiBaseUrl({ envBaseUrl, hostname });
 }
 
 export function apiUrl(path: string): string {

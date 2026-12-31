@@ -257,7 +257,7 @@ export async function precheckAdminLogin(email: string): Promise<{
   serverError?: boolean;
 }> {
   try {
-    const res = await fetch(apiUrl('/api/admin/auth/precheck'), {
+    const res = await fetchWithColdStartRetry(apiUrl('/api/admin/auth/precheck'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
