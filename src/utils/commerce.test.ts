@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildCloudinaryUploadUrl,
+  buildWhatsAppCheckoutOrderUrl,
   buildWhatsAppOrderUrl,
   calculateDiscountPercentage,
   calculateOrderTotals,
@@ -158,6 +159,7 @@ test('order status workflow prevents invalid jumps or post-terminal edits', () =
 test('checkout validation strictly rejects COD, validates Indian 6-digit PINs, and enforces gateway readiness', () => {
   assert.equal(slugifyCategory("Men's Running & Trail"), 'mens-running-trail');
   assert.equal(isAdminEmail('mirbasit804@gmail.com'), true);
+  assert.equal(isAdminEmail('ar4145875' + '@gmail.com'), false);
   assert.equal(isAdminEmail('random@example.com'), false);
   assert.equal(isValidIndianPinCode('193222'), true);
   assert.equal(isValidIndianPinCode('000123'), false);
@@ -210,6 +212,25 @@ test('checkout validation strictly rejects COD, validates Indian 6-digit PINs, a
   }
   assert.equal(formatPaymentMethodLabel('UPI_QR'), 'Scan & Pay (UPI QR)');
   assert.equal(formatPaymentMethodLabel('UPI_GPAY'), 'Google Pay');
+  assert.equal(
+    formatPaymentMethodLabel('WHATSAPP_ORDER'),
+    'WhatsApp Order (Pending Confirmation)'
+  );
+
+  // WhatsApp direct orders remain allowed even when Razorpay is not configured
+  const waErrors = validateCheckoutForm({
+    customerName: 'Aarav',
+    mobile: '9876543210',
+    email: 'aarav@example.com',
+    deliveryAddress: '14 Residency Road',
+    city: 'Kupwara',
+    district: 'Kupwara',
+    state: 'Jammu & Kashmir',
+    pinCode: '193222',
+    paymentMethod: 'WHATSAPP_ORDER',
+    onlinePaymentReady: false,
+  });
+  assert.deepEqual(waErrors, []);
 });
 
 test('filterAndSortProducts supports brand, price bounds, offers, and popularity sorting', () => {
@@ -373,12 +394,74 @@ test('WhatsApp direct order URL normalizes Indian number 6005635567 and pre-fill
 
   assert.ok(url.startsWith('https://wa.me/916005635567?text='));
   const decoded = decodeURIComponent(url.split('?text=')[1]);
-  assert.match(decoded, /Classic Court Sneaker/);
-  assert.match(decoded, /Size: UK 8/);
+  assert.match(decoded, /New SHOE BOX Order/);
+  assert.match(decoded, /Product: Classic Court Sneaker/);
+  assert.match(decoded, /SKU: SB-101/);
+  assert.match(decoded, /Size: 8/);
   assert.match(decoded, /Quantity: 2/);
   assert.match(decoded, /Price: ₹1,499/);
   assert.match(decoded, /Total: ₹2,998/);
   assert.match(decoded, /https:\/\/shoeboxstore\.in\/product\/sb-101/);
+  assert.match(decoded, /Please confirm this order\./);
+
+  const singleCheckoutUrl = buildWhatsAppCheckoutOrderUrl({
+    whatsappNumber: '6005635567',
+    storeName: 'SHOE BOX',
+    orderNumber: 'SB-270102-TEST',
+    customerName: 'Imran Khan',
+    customerPhone: '9906001122',
+    deliveryAddress: 'Main Bazaar, Kupwara, Jammu & Kashmir, PIN 193222',
+    items: [
+      {
+        name: 'Road Stride Runner',
+        sku: 'SB-RUN-01',
+        size: 'UK 8',
+        color: 'Black',
+        quantity: 2,
+        unitPrice: 1499,
+      },
+    ],
+    deliveryCharge: 99,
+    totalAmount: 3097,
+    orderNotes: 'Call before delivery',
+  });
+  assert.ok(singleCheckoutUrl.startsWith('https://wa.me/916005635567?text='));
+  const singleDecoded = decodeURIComponent(singleCheckoutUrl.split('?text=')[1]);
+  assert.match(singleDecoded, /^New SHOE BOX Order/);
+  assert.match(singleDecoded, /Order #: SB-270102-TEST/);
+  assert.match(singleDecoded, /Customer: Imran Khan/);
+  assert.match(singleDecoded, /Phone: 9906001122/);
+  assert.match(singleDecoded, /Product: Road Stride Runner/);
+  assert.match(singleDecoded, /SKU: SB-RUN-01/);
+  assert.match(singleDecoded, /Size: UK 8/);
+  assert.match(singleDecoded, /Quantity: 2/);
+  assert.match(singleDecoded, /Price: ₹1,499/);
+  assert.match(singleDecoded, /Total: ₹3,097/);
+  assert.match(singleDecoded, /Delivery Address: Main Bazaar, Kupwara, Jammu & Kashmir, PIN 193222/);
+  assert.match(singleDecoded, /Order Notes: Call before delivery/);
+  assert.match(singleDecoded, /Please confirm this order\.$/);
+
+  const multiCheckoutUrl = buildWhatsAppCheckoutOrderUrl({
+    whatsappNumber: '6005635567',
+    storeName: 'SHOE BOX',
+    customerName: 'Zoya Mir',
+    customerPhone: '9419002233',
+    deliveryAddress: 'Residency Road, Srinagar, PIN 190001',
+    items: [
+      { name: 'Classic Sneaker', sku: 'SB-01', size: 'UK 6', quantity: 1, unitPrice: 1999 },
+      { name: 'Chelsea Boot', sku: 'SB-02', size: 'UK 7', quantity: 1, unitPrice: 2999 },
+    ],
+    subtotal: 4998,
+    discountTotal: 500,
+    deliveryCharge: 0,
+    totalAmount: 4498,
+  });
+  const multiDecoded = decodeURIComponent(multiCheckoutUrl.split('?text=')[1]);
+  assert.match(multiDecoded, /1\. Classic Sneaker \| SKU: SB-01 \| Size: UK 6 \| Qty: 1 \| Price: ₹1,999/);
+  assert.match(multiDecoded, /2\. Chelsea Boot \| SKU: SB-02 \| Size: UK 7 \| Qty: 1 \| Price: ₹2,999/);
+  assert.match(multiDecoded, /Subtotal: ₹4,998/);
+  assert.match(multiDecoded, /Discount: -₹500/);
+  assert.match(multiDecoded, /Total: ₹4,498/);
 });
 
 

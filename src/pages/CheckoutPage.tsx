@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   CreditCard,
   Lock,
+  MessageCircle,
   QrCode,
   RefreshCw,
   ShieldCheck,
@@ -32,6 +33,7 @@ import type { Coupon, PaymentMethod, SavedAddress } from '../types';
 import { apiUrl } from '../utils/apiUrl';
 import { safeParseJsonResponse } from '../utils/safeFetchJson';
 import {
+  buildWhatsAppCheckoutOrderUrl,
   calculateOrderTotals,
   formatCurrency,
   formatPaymentMethodLabel,
@@ -137,7 +139,12 @@ export function CheckoutPage() {
   const [district, setDistrict] = useState('');
   const [stateName, setStateName] = useState('');
   const [pinCode, setPinCode] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('UPI_QR');
+  const [orderNotes, setOrderNotes] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('WHATSAPP_ORDER');
+  const [guestWhatsAppSent, setGuestWhatsAppSent] = useState<{
+    orderNumber: string;
+    whatsappUrl: string;
+  } | null>(null);
 
   const [gatewayStatus, setGatewayStatus] = useState<{
     loading: boolean;
@@ -177,17 +184,15 @@ export function CheckoutPage() {
         const data = parsed.data || {};
         const supported =
           parsed.ok && Array.isArray(data.supportedMethods) ? data.supportedMethods : [];
-          setGatewayStatus({
-            loading: false,
-            gatewayConfigured: Boolean(data.gatewayConfigured && data.keyId),
-            keyId: data.keyId || '',
-            supportedMethods: supported,
-          });
-          if (supported.length > 0 && !supported.includes(paymentMethod)) {
-            setPaymentMethod(supported[0]);
-          }
-        }
-      )
+        setGatewayStatus({
+          loading: false,
+          gatewayConfigured: Boolean(data.gatewayConfigured && data.keyId),
+          keyId: data.keyId || '',
+          supportedMethods: supported,
+        });
+        // Keep WhatsApp Order available even when Razorpay is not configured.
+        // Only auto-keep a Razorpay method if the gateway actually reports it supported.
+      })
       .catch(() => {
         if (active) {
           setGatewayStatus({
@@ -245,6 +250,84 @@ export function CheckoutPage() {
         freeDeliveryThreshold: settings.freeDeliveryThreshold,
       }),
     [cart, appliedCoupon, settings.deliveryCharge, settings.freeDeliveryThreshold]
+  );
+
+  const formattedFullAddress = useMemo(
+    () =>
+      [
+        deliveryAddress.trim(),
+        city.trim(),
+        district.trim(),
+        stateName.trim(),
+        pinCode.trim() ? `PIN ${pinCode.trim()}` : '',
+      ]
+        .filter(Boolean)
+        .join(', '),
+    [deliveryAddress, city, district, stateName, pinCode]
+  );
+
+  const cartStockCheck = useMemo(() => {
+    const productsMap = Object.fromEntries(products.map((p) => [p.id, p]));
+    return validateCartStock(cart, productsMap);
+  }, [cart, products]);
+
+  const whatsAppFormErrors = useMemo(
+    () =>
+      validateCheckoutForm({
+        customerName,
+        mobile,
+        email: email.trim() || (user ? user.email || '' : 'guest@shoeboxstore.in'),
+        deliveryAddress,
+        city,
+        district,
+        state: stateName,
+        pinCode,
+        paymentMethod: 'WHATSAPP_ORDER',
+        onlinePaymentReady,
+      }),
+    [customerName, mobile, email, user, deliveryAddress, city, district, stateName, pinCode, onlinePaymentReady]
+  );
+
+  const isWhatsAppReadyToLaunch =
+    paymentMethod === 'WHATSAPP_ORDER' &&
+    cartStockCheck.valid &&
+    whatsAppFormErrors.length === 0;
+
+  const liveWhatsAppOrderUrl = useMemo(
+    () =>
+      buildWhatsAppCheckoutOrderUrl({
+        whatsappNumber: settings.whatsappNumber || settings.phone,
+        storeName: settings.storeName,
+        orderNumber: orderNumberDraft,
+        customerName,
+        customerPhone: mobile,
+        deliveryAddress: formattedFullAddress,
+        items: cart.map((item) => ({
+          name: item.name,
+          sku: item.sku,
+          size: `UK ${item.size}`,
+          color: item.color,
+          quantity: item.quantity,
+          unitPrice: item.sellingPrice,
+        })),
+        subtotal: totals.subtotal,
+        discountTotal: totals.couponDiscount,
+        deliveryCharge: totals.deliveryFee,
+        totalAmount: totals.totalAmount,
+        orderNotes: orderNotes.trim() || undefined,
+      }),
+    [
+      settings.whatsappNumber,
+      settings.phone,
+      settings.storeName,
+      orderNumberDraft,
+      customerName,
+      mobile,
+      formattedFullAddress,
+      cart,
+      totals,
+      orderNotes,
+    ]
   );
 
   const handleApplyCoupon = async () => {
@@ -336,6 +419,7 @@ export function CheckoutPage() {
         paymentReceiptSignature: verified.receiptSignature,
         status: 'Pending',
         stockDeducted: false,
+        orderNotes: orderNotes.trim() || undefined,
       });
 
       try {
@@ -426,24 +510,117 @@ export function CheckoutPage() {
     });
   };
 
+  const handleSaveWhatsAppOrder = async () => {
+    setFormErrors([]);
+    if (!cartStockCheck.valid) {
+      setFormErrors(cartStockCheck.errors);
+      return;
+    }
+    if (!user || !user.emailVerified) {
+      setGuestWhatsAppSent({
+        orderNumber: orderNumberDraft,
+        whatsappUrl: liveWhatsAppOrderUrl,
+      });
+      showToast(
+        'Opening WhatsApp with your order details. Sign in anytime to save order history.',
+        'info'
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const orderId = await createCustomerOrder({
+        orderNumber: orderNumberDraft,
+        userId: user.uid,
+        customerName: customerName.trim(),
+        mobile: mobile.trim(),
+        email: (email.trim() || user.email || '').trim(),
+        deliveryAddress: deliveryAddress.trim(),
+        city: city.trim(),
+        district: district.trim(),
+        state: stateName.trim(),
+        pinCode: pinCode.trim(),
+        items: cart.map((item) => ({
+          productId: item.productId,
+          name: item.name,
+          brand: item.brand,
+          sku: item.sku,
+          image: item.image,
+          size: item.size,
+          color: item.color,
+          sellingPrice: item.sellingPrice,
+          mrp: item.mrp,
+          quantity: item.quantity,
+        })),
+        subtotal: totals.subtotal,
+        discountTotal: totals.couponDiscount,
+        couponCode: totals.couponApplied && appliedCoupon ? appliedCoupon.code : undefined,
+        deliveryCharge: totals.deliveryFee,
+        totalAmount: totals.totalAmount,
+        paymentMethod: 'WHATSAPP_ORDER',
+        paymentStatus: 'Pending',
+        status: 'Pending',
+        stockDeducted: false,
+        orderNotes: orderNotes.trim() || undefined,
+      });
+
+      clearCart();
+      showToast(
+        `Order #${orderNumberDraft} saved as Pending WhatsApp Confirmation.`,
+        'success'
+      );
+      navigate(`/order-confirmation/${orderId}`);
+    } catch (err) {
+      setFormErrors([
+        err instanceof Error
+          ? err.message
+          : 'WhatsApp was opened, but we could not save a copy of your order in the dashboard.',
+      ]);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormErrors([]);
     setPaymentFailureMsg(null);
 
-    if (!user) {
-      showToast('Please sign in first to place your order.', 'info');
-      return;
-    }
-    if (!user.emailVerified) {
-      setFormErrors(['Please verify your email address before placing an order.']);
-      return;
-    }
-
     const productsMap = Object.fromEntries(products.map((p) => [p.id, p]));
     const stockCheck = validateCartStock(cart, productsMap);
     if (!stockCheck.valid) {
       setFormErrors(stockCheck.errors);
+      return;
+    }
+
+    if (paymentMethod === 'WHATSAPP_ORDER') {
+      const waErrors = validateCheckoutForm({
+        customerName,
+        mobile,
+        email: email.trim() || (user ? user.email || '' : 'guest@shoeboxstore.in'),
+        deliveryAddress,
+        city,
+        district,
+        state: stateName,
+        pinCode,
+        paymentMethod: 'WHATSAPP_ORDER',
+        onlinePaymentReady,
+      });
+      if (waErrors.length > 0) {
+        setFormErrors(waErrors);
+        return;
+      }
+      await handleSaveWhatsAppOrder();
+      return;
+    }
+
+    if (!user) {
+      showToast('Please sign in first to place an online-paid order.', 'info');
+      return;
+    }
+    if (!user.emailVerified) {
+      setFormErrors(['Please verify your email address before placing an online-paid order.']);
       return;
     }
 
@@ -789,11 +966,11 @@ export function CheckoutPage() {
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-4 mt-2">
           <h1 className="font-display text-3xl font-bold text-[#0B1530]">
-            Secure Online Checkout
+            Complete Your Order
           </h1>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] bg-[#F4F8FF] border border-[#DCE7F5] px-3 py-1.5 rounded-lg">
-            <ShieldCheck className="w-4 h-4" />
-            <span>India-Wide Delivery · Prepaid Online Only</span>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">
+            <MessageCircle className="w-4 h-4" />
+            <span>Direct WhatsApp Ordering · India-Wide Delivery</span>
           </span>
         </div>
       </div>
@@ -802,10 +979,10 @@ export function CheckoutPage() {
         <div className="border border-[#DCE7F5] bg-[#F4F8FF] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-lg font-bold text-[#0B1530]">
-              Sign in to place and track your order
+              Sign in to track orders in your dashboard (Optional for WhatsApp)
             </h2>
             <p className="text-sm text-zinc-600">
-              Signing in saves your verified online payment receipt, order history, and delivery addresses.
+              You can order directly on WhatsApp right away, or sign in to save your order in your account and order history.
             </p>
           </div>
           <button
@@ -815,6 +992,32 @@ export function CheckoutPage() {
           >
             Continue with Google
           </button>
+        </div>
+      )}
+
+      {guestWhatsAppSent && (
+        <div
+          role="status"
+          className="border border-emerald-200 bg-emerald-50 text-emerald-950 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        >
+          <div className="space-y-1">
+            <p className="text-sm font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+              <span>Order #{guestWhatsAppSent.orderNumber} ready on WhatsApp</span>
+            </p>
+            <p className="text-xs text-emerald-900">
+              WhatsApp was opened with your complete order message to {settings.whatsappNumber || settings.phone}. Tap the button if it didn&apos;t launch automatically.
+            </p>
+          </div>
+          <a
+            href={guestWhatsAppSent.whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-4 py-2.5 bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+          >
+            <MessageCircle className="w-4 h-4" />
+            <span>Re-open WhatsApp</span>
+          </a>
         </div>
       )}
 
@@ -1023,115 +1226,182 @@ export function CheckoutPage() {
                 )}
               </div>
             </div>
+
+            <div>
+              <label htmlFor="chk-notes" className="block text-xs font-semibold text-zinc-700 mb-1">
+                Order Notes (Optional)
+              </label>
+              <textarea
+                id="chk-notes"
+                rows={2}
+                maxLength={500}
+                value={orderNotes}
+                onChange={(e) => setOrderNotes(e.target.value)}
+                placeholder="Any sizing note, landmark, or delivery instruction..."
+                className="w-full px-3.5 py-2.5 border border-[#DCE7F5] rounded-lg text-sm focus:outline-none focus:border-[#1D4ED8]"
+              />
+            </div>
           </div>
 
-          {/* Strictly Gateway-Supported Online & Dynamic UPI QR Methods Only (Zero COD) */}
+          {/* Direct WhatsApp Ordering & Optional Verified Online Payments (Zero COD) */}
           <div className="space-y-3 pt-4 border-t border-[#DCE7F5]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold text-[#0B1530]">
-                UPI QR &amp; Online Payment
+                Order Method
               </h2>
               <span className="text-[11px] font-semibold text-zinc-500">
-                Prepaid Online Only · Secured by Razorpay
+                WhatsApp Direct{onlinePaymentReady ? ' or Online Payment' : ''}
               </span>
             </div>
 
-            {gatewayStatus.loading && (
-              <p className="text-xs text-zinc-500 py-2">
-                Checking supported Razorpay UPI &amp; checkout payment methods...
-              </p>
-            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label
+                className={`sm:col-span-2 flex items-start gap-3 p-4 border rounded-xl transition-colors cursor-pointer ${
+                  paymentMethod === 'WHATSAPP_ORDER'
+                    ? 'border-[#16A34A] bg-emerald-50/70'
+                    : 'border-[#DCE7F5] hover:border-zinc-300'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="WHATSAPP_ORDER"
+                  checked={paymentMethod === 'WHATSAPP_ORDER'}
+                  onChange={() => setPaymentMethod('WHATSAPP_ORDER')}
+                  className="mt-1 accent-[#16A34A]"
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <MessageCircle className="w-4 h-4 text-[#16A34A] shrink-0" />
+                    <span className="text-sm font-semibold text-[#0B1530]">
+                      Order on WhatsApp
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider bg-[#16A34A] text-white px-2 py-0.5 rounded">
+                      Direct
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">
+                    Opens WhatsApp ({settings.whatsappNumber || settings.phone}) with your complete order details pre-filled. Orders stay Pending Confirmation until our store replies.
+                  </p>
+                </div>
+              </label>
+
+              {visiblePaymentOptions.map((opt) => {
+                const selected = paymentMethod === opt.id;
+                const isWide = opt.id === 'UPI_QR' || opt.id === 'ONLINE_GATEWAY';
+                return (
+                  <label
+                    key={opt.id}
+                    className={`${isWide ? 'sm:col-span-2' : ''} flex items-start gap-3 p-4 border rounded-xl transition-colors ${
+                      onlinePaymentReady
+                        ? selected
+                          ? 'border-[#1D4ED8] bg-[#1D4ED8]/5 cursor-pointer'
+                          : 'border-[#DCE7F5] hover:border-zinc-300 cursor-pointer'
+                        : 'border-[#DCE7F5] bg-[#F4F8FF] opacity-75 cursor-not-allowed'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value={opt.id}
+                      checked={selected}
+                      disabled={!onlinePaymentReady}
+                      onChange={() => setPaymentMethod(opt.id)}
+                      className="mt-1 accent-[#1D4ED8]"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {opt.icon === 'qr' && (
+                          <QrCode className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+                        )}
+                        {opt.icon === 'upi' && (
+                          <Smartphone className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+                        )}
+                        {opt.icon === 'card' && (
+                          <CreditCard className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+                        )}
+                        <span className="text-sm font-semibold text-[#0B1530]">
+                          {opt.title}
+                        </span>
+                        {opt.badge && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider bg-[#1D4ED8] text-white px-2 py-0.5 rounded">
+                            {opt.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">
+                        {opt.subtitle}
+                      </p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
 
             {!gatewayStatus.loading && !gatewayStatus.gatewayConfigured && (
-              <div className="border border-amber-200 bg-amber-50 rounded-xl p-4 text-xs text-amber-950 space-y-1.5">
-                <p className="font-bold">Payment Gateway Configuration Required</p>
-                <p className="leading-relaxed">
-                  Server credentials (<code>RAZORPAY_KEY_ID</code> and{' '}
-                  <code>RAZORPAY_KEY_SECRET</code>) are not configured yet. Dynamic UPI QR, Google Pay, PhonePe, Paytm, and Razorpay Checkout options will activate here automatically once live credentials are set on the server.
-                </p>
-              </div>
-            )}
-
-            {visiblePaymentOptions.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {visiblePaymentOptions.map((opt) => {
-                  const selected = paymentMethod === opt.id;
-                  const isWide = opt.id === 'UPI_QR' || opt.id === 'ONLINE_GATEWAY';
-                  return (
-                    <label
-                      key={opt.id}
-                      className={`${isWide ? 'sm:col-span-2' : ''} flex items-start gap-3 p-4 border rounded-xl transition-colors ${
-                        onlinePaymentReady
-                          ? selected
-                            ? 'border-[#1D4ED8] bg-[#1D4ED8]/5 cursor-pointer'
-                            : 'border-[#DCE7F5] hover:border-zinc-300 cursor-pointer'
-                          : 'border-[#DCE7F5] bg-[#F4F8FF] opacity-75 cursor-not-allowed'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value={opt.id}
-                        checked={selected}
-                        disabled={!onlinePaymentReady}
-                        onChange={() => setPaymentMethod(opt.id)}
-                        className="mt-1 accent-[#1D4ED8]"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {opt.icon === 'qr' && (
-                            <QrCode className="w-4 h-4 text-[#1D4ED8] shrink-0" />
-                          )}
-                          {opt.icon === 'upi' && (
-                            <Smartphone className="w-4 h-4 text-[#1D4ED8] shrink-0" />
-                          )}
-                          {opt.icon === 'card' && (
-                            <CreditCard className="w-4 h-4 text-[#1D4ED8] shrink-0" />
-                          )}
-                          <span className="text-sm font-semibold text-[#0B1530]">
-                            {opt.title}
-                          </span>
-                          {opt.badge && (
-                            <span className="text-[10px] font-bold uppercase tracking-wider bg-[#1D4ED8] text-white px-2 py-0.5 rounded">
-                              {opt.badge}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-zinc-600 mt-0.5 leading-relaxed">
-                          {opt.subtitle}
-                        </p>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
+              <p className="text-[11px] text-zinc-500 flex items-center gap-1.5 pt-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>
+                  Online card/UPI gateway is currently paused. Complete your order directly on WhatsApp above.
+                </span>
+              </p>
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={submitting || !user || !onlinePaymentReady}
-            className="w-full py-3.5 px-6 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-zinc-200 disabled:text-zinc-700 disabled:border disabled:border-zinc-300 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
-          >
-            {paymentMethod === 'UPI_QR' ? (
-              <QrCode className="w-4 h-4" />
+          {paymentMethod === 'WHATSAPP_ORDER' ? (
+            isWhatsAppReadyToLaunch && !submitting ? (
+              <a
+                href={liveWhatsAppOrderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => {
+                  void handleSaveWhatsAppOrder();
+                }}
+                className="w-full min-h-[48px] py-3.5 px-6 bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>Confirm Order on WhatsApp · {formatCurrency(totals.totalAmount)}</span>
+              </a>
             ) : (
-              <Lock className="w-4 h-4" />
-            )}
-            <span>
-              {submitting
-                ? paymentMethod === 'UPI_QR'
-                  ? 'Generating Dynamic UPI QR...'
-                  : 'Verifying Payment...'
-                : !onlinePaymentReady
-                  ? 'Online Gateway Setup Required'
-                  : !user
-                    ? `Sign In Above to Pay · ${formatCurrency(totals.totalAmount)}`
-                    : paymentMethod === 'UPI_QR'
-                      ? `Generate UPI QR & Pay · ${formatCurrency(totals.totalAmount)}`
-                      : `Pay with ${formatPaymentMethodLabel(paymentMethod)} · ${formatCurrency(totals.totalAmount)}`}
-            </span>
-          </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full min-h-[48px] py-3.5 px-6 bg-[#16A34A] hover:bg-[#15803D] disabled:bg-zinc-200 disabled:text-zinc-700 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>
+                  {submitting
+                    ? 'Saving Order...'
+                    : `Confirm Order on WhatsApp · ${formatCurrency(totals.totalAmount)}`}
+                </span>
+              </button>
+            )
+          ) : (
+            <button
+              type="submit"
+              disabled={submitting || !user || !onlinePaymentReady}
+              className="w-full min-h-[48px] py-3.5 px-6 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:bg-zinc-200 disabled:text-zinc-700 disabled:border disabled:border-zinc-300 text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+            >
+              {paymentMethod === 'UPI_QR' ? (
+                <QrCode className="w-4 h-4" />
+              ) : (
+                <Lock className="w-4 h-4" />
+              )}
+              <span>
+                {submitting
+                  ? paymentMethod === 'UPI_QR'
+                    ? 'Generating Dynamic UPI QR...'
+                    : 'Verifying Payment...'
+                  : !onlinePaymentReady
+                    ? 'Online Gateway Setup Required'
+                    : !user
+                      ? `Sign In Above to Pay · ${formatCurrency(totals.totalAmount)}`
+                      : paymentMethod === 'UPI_QR'
+                        ? `Generate UPI QR & Pay · ${formatCurrency(totals.totalAmount)}`
+                        : `Pay with ${formatPaymentMethodLabel(paymentMethod)} · ${formatCurrency(totals.totalAmount)}`}
+              </span>
+            </button>
+          )}
         </form>
 
         {/* Order Summary Sidebar */}

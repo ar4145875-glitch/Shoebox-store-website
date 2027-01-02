@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, Lock, Package } from 'lucide-react';
+import { CheckCircle2, Lock, MessageCircle, Package } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
 import { getOrderById } from '../services/storeService';
 import type { Order } from '../types';
-import { formatCurrency, formatPaymentMethodLabel } from '../utils/commerce';
+import {
+  buildWhatsAppCheckoutOrderUrl,
+  formatCurrency,
+  formatPaymentMethodLabel,
+} from '../utils/commerce';
 
 export function OrderConfirmationPage() {
   const { id } = useParams<{ id: string }>();
+  const { settings } = useStore();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -42,21 +48,79 @@ export function OrderConfirmationPage() {
     );
   }
 
+  const isWhatsAppOrder = order.paymentMethod === 'WHATSAPP_ORDER';
+  const whatsappUrl = isWhatsAppOrder
+    ? buildWhatsAppCheckoutOrderUrl({
+        whatsappNumber: settings.whatsappNumber || settings.phone,
+        storeName: settings.storeName,
+        orderNumber: order.orderNumber,
+        customerName: order.customerName,
+        customerPhone: order.mobile,
+        deliveryAddress: [
+          order.deliveryAddress,
+          order.city,
+          order.district,
+          order.state,
+          `PIN ${order.pinCode}`,
+        ]
+          .filter(Boolean)
+          .join(', '),
+        items: order.items.map((item) => ({
+          name: item.name,
+          sku: item.sku,
+          size: `UK ${item.size}`,
+          color: item.color,
+          quantity: item.quantity,
+          unitPrice: item.sellingPrice,
+        })),
+        subtotal: order.subtotal,
+        discountTotal: order.discountTotal,
+        deliveryCharge: order.deliveryCharge,
+        totalAmount: order.totalAmount,
+        orderNotes: order.orderNotes,
+      })
+    : null;
+
   return (
     <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div className="border border-[#DCE7F5] rounded-2xl p-8 bg-[#F4F8FF] text-center space-y-3">
-        <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 mx-auto flex items-center justify-center">
-          <CheckCircle2 className="w-6 h-6" />
+        <div
+          className={`w-12 h-12 rounded-full mx-auto flex items-center justify-center ${
+            isWhatsAppOrder
+              ? 'bg-amber-100 text-amber-800'
+              : 'bg-emerald-100 text-emerald-700'
+          }`}
+        >
+          {isWhatsAppOrder ? (
+            <MessageCircle className="w-6 h-6" />
+          ) : (
+            <CheckCircle2 className="w-6 h-6" />
+          )}
         </div>
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1D4ED8]">
-          Order Received
+          {isWhatsAppOrder ? 'Pending WhatsApp Confirmation' : 'Order Received'}
         </p>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0B1530]">
           Order #{order.orderNumber} — {order.status}
         </h1>
         <p className="text-sm text-zinc-600 max-w-md mx-auto">
-          Thank you, {order.customerName}. Our store team will review and confirm your order for India-wide dispatch shortly.
+          {isWhatsAppOrder
+            ? `Thank you, ${order.customerName}. Please send your order message on WhatsApp so our store team can confirm availability and dispatch.`
+            : `Thank you, ${order.customerName}. Our store team will review and confirm your order for India-wide dispatch shortly.`}
         </p>
+        {whatsappUrl && (
+          <div className="pt-2">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold rounded-lg transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Send Order on WhatsApp</span>
+            </a>
+          </div>
+        )}
       </div>
 
       <div className="border border-[#DCE7F5] rounded-2xl p-6 sm:p-8 bg-white space-y-6">
@@ -86,6 +150,11 @@ export function OrderConfirmationPage() {
             {order.paymentId && (
               <p className="text-xs font-mono text-zinc-500">
                 Transaction Ref: {order.paymentId}
+              </p>
+            )}
+            {order.orderNotes && (
+              <p className="text-xs text-zinc-600 pt-1">
+                Order Notes: <span className="font-medium text-[#0B1530]">{order.orderNotes}</span>
               </p>
             )}
           </div>

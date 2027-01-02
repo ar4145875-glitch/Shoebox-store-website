@@ -1,12 +1,12 @@
 # SHOE BOX — Security & Rules Specification
 
 ## 1. Data Invariants
-1. **Admin-Only Catalog & Brand Control**: Only verified administrators (`ar4145875@gmail.com`, `mirbasit804@gmail.com`, or UIDs in `/admins/{uid}`) may create, update, or delete `/products`, `/categories`, `/coupons`, `/homepage`, and `/settings`.
+1. **Admin-Only Catalog & Brand Control**: Only verified administrators (`mirbasit804@gmail.com`, or UIDs in `/admins/{uid}`) may create, update, or delete `/products`, `/categories`, `/coupons`, `/homepage`, and `/settings`.
 2. **Published Product Visibility**: Unauthenticated visitors and standard customers may only read `/products/{productId}` where `status == 'published'`.
 3. **PII Isolation**: `/users/{userId}`, `/users/{userId}/addresses`, `/orders/{orderId}`, and `/paymentRecords/{recordId}` contain PII or financial identifiers. Read access is strictly restricted to `request.auth.uid == userId` (or `resource.data.userId == request.auth.uid`) or `isAdmin()`.
-4. **Zero Cash on Delivery (Strict Online Payment Only)**: `StoreSettings` has no `codEnabled` field, and `Order.paymentMethod` strictly permits only online methods (`['UPI_QR', 'UPI_GPAY', 'UPI_PHONEPE', 'UPI_PAYTM', 'UPI_OTHER', 'UPI_ONLINE', 'ONLINE_GATEWAY']`). Any `'COD'` payload is rejected with `PERMISSION_DENIED`.
+4. **Zero Cash on Delivery (Strict Online Payment & Pending WhatsApp Order Only)**: `StoreSettings` has no `codEnabled` field, and `Order.paymentMethod` strictly permits only `['UPI_QR', 'UPI_GPAY', 'UPI_PHONEPE', 'UPI_PAYTM', 'UPI_OTHER', 'UPI_ONLINE', 'ONLINE_GATEWAY', 'WHATSAPP_ORDER']`. Any `'COD'` payload is rejected with `PERMISSION_DENIED`.
 5. **No Unverified Paid / Successful Overrides**:
-   - Customers can only create `/orders` for themselves (`incoming().userId == request.auth.uid`) with `status == 'Pending'`, `stockDeducted == false`, and `email_verified == true`, and may only record `paymentStatus: 'Paid'` if verified `paymentId`, `gatewayOrderId`, and `paymentReceiptSignature` are present.
+   - Customers can only create `/orders` for themselves (`incoming().userId == request.auth.uid`) with `status == 'Pending'`, `stockDeducted == false`, and `email_verified == true`, and may only record `paymentStatus: 'Paid'` if verified `paymentId`, `gatewayOrderId`, and `paymentReceiptSignature` are present. WhatsApp orders always start with `status == 'Pending'` and `paymentStatus == 'Pending'`.
    - Administrators **cannot** manually mark an unverified order (`paymentStatus`) as `'Paid'` or manually transition an unverified `/paymentRecords/{recordId}` to `'Successful'`/`'Verified'`. Only `'Successful'` records with a verified `paymentId` and `receiptSignature` can transition to `'Refunded'` with a gateway `refundId`.
 6. **Privilege Escalation Prevention**: Users cannot write to `/admins/{uid}` or inject `role`/`isAdmin` shadow fields into `/users/{uid}`.
 7. **Temporal Integrity & Bounded Payloads**: All `createdAt`/`updatedAt` timestamps must equal `request.time`. All string and list fields enforce strict `.size()` bounds.

@@ -30,7 +30,6 @@ export const CAMPAIGN_ASSETS = {
 };
 
 export const ADMIN_BOOTSTRAP_EMAILS = [
-  'ar4145875@gmail.com',
   'mirbasit804@gmail.com',
 ];
 
@@ -437,20 +436,108 @@ export function buildWhatsAppOrderUrl(input: WhatsAppOrderMessageInput): string 
   const store = (input.storeName || 'SHOE BOX').trim() || 'SHOE BOX';
 
   const lines = [
-    `Hello ${store}, I would like to order this pair:`,
-    '',
+    `New ${store} Order`,
     `Product: ${input.productName.trim()}`,
     input.brand?.trim() ? `Brand: ${input.brand.trim()}` : null,
     input.sku?.trim() ? `SKU: ${input.sku.trim()}` : null,
     input.color?.trim() ? `Colour: ${input.color.trim()}` : null,
-    `Size: UK ${input.size.trim()}`,
+    `Size: ${input.size.trim()}`,
     `Quantity: ${safeQty}`,
     `Price: ${formatCurrency(safePrice)}`,
-    safeQty > 1 ? `Total: ${formatCurrency(totalPrice)}` : null,
+    `Total: ${formatCurrency(totalPrice)}`,
     input.productUrl.trim() ? `Product Link: ${input.productUrl.trim()}` : null,
-    '',
-    'Please confirm availability and next steps.',
+    'Please confirm this order.',
   ].filter((line): line is string => line !== null);
+
+  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
+}
+
+export interface WhatsAppCheckoutOrderItem {
+  name: string;
+  sku?: string;
+  size: string;
+  color?: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface WhatsAppCheckoutOrderInput {
+  whatsappNumber?: string | null;
+  storeName?: string;
+  orderNumber?: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  items: WhatsAppCheckoutOrderItem[];
+  subtotal?: number;
+  discountTotal?: number;
+  deliveryCharge?: number;
+  totalAmount: number;
+  orderNotes?: string;
+}
+
+export function buildWhatsAppCheckoutOrderUrl(input: WhatsAppCheckoutOrderInput): string {
+  const phone = normalizeWhatsAppPhone(input.whatsappNumber);
+  const store = (input.storeName || 'SHOE BOX').trim() || 'SHOE BOX';
+  const lines: string[] = [`New ${store} Order`];
+
+  if (input.orderNumber?.trim()) {
+    lines.push(`Order #: ${input.orderNumber.trim()}`);
+  }
+  lines.push(`Customer: ${input.customerName.trim()}`);
+  lines.push(`Phone: ${input.customerPhone.trim()}`);
+
+  if (input.items.length === 1) {
+    const item = input.items[0];
+    const safeQty = Math.max(1, Math.floor(Number(item.quantity) || 1));
+    const safePrice = Number.isFinite(item.unitPrice) ? Math.max(0, item.unitPrice) : 0;
+    lines.push(`Product: ${item.name.trim()}`);
+    if (item.sku?.trim()) {
+      lines.push(`SKU: ${item.sku.trim()}`);
+    }
+    lines.push(`Size: ${item.size.trim()}`);
+    lines.push(`Quantity: ${safeQty}`);
+    lines.push(`Price: ${formatCurrency(safePrice)}`);
+    if (typeof input.deliveryCharge === 'number' && input.deliveryCharge > 0) {
+      lines.push(`Delivery: ${formatCurrency(input.deliveryCharge)}`);
+    }
+    if (typeof input.discountTotal === 'number' && input.discountTotal > 0) {
+      lines.push(`Discount: -${formatCurrency(input.discountTotal)}`);
+    }
+    lines.push(`Total: ${formatCurrency(input.totalAmount)}`);
+  } else if (input.items.length > 1) {
+    lines.push('Products:');
+    input.items.forEach((item, idx) => {
+      const safeQty = Math.max(1, Math.floor(Number(item.quantity) || 1));
+      const safePrice = Number.isFinite(item.unitPrice) ? Math.max(0, item.unitPrice) : 0;
+      const parts = [
+        `${idx + 1}. ${item.name.trim()}`,
+        item.sku?.trim() ? `SKU: ${item.sku.trim()}` : null,
+        `Size: ${item.size.trim()}`,
+        `Qty: ${safeQty}`,
+        `Price: ${formatCurrency(safePrice)}`,
+      ].filter((p): p is string => p !== null);
+      lines.push(parts.join(' | '));
+    });
+    if (typeof input.subtotal === 'number') {
+      lines.push(`Subtotal: ${formatCurrency(input.subtotal)}`);
+    }
+    if (typeof input.discountTotal === 'number' && input.discountTotal > 0) {
+      lines.push(`Discount: -${formatCurrency(input.discountTotal)}`);
+    }
+    if (typeof input.deliveryCharge === 'number' && input.deliveryCharge > 0) {
+      lines.push(`Delivery: ${formatCurrency(input.deliveryCharge)}`);
+    }
+    lines.push(`Total: ${formatCurrency(input.totalAmount)}`);
+  }
+
+  lines.push(`Delivery Address: ${input.deliveryAddress.trim()}`);
+
+  if (input.orderNotes?.trim()) {
+    lines.push(`Order Notes: ${input.orderNotes.trim()}`);
+  }
+
+  lines.push('Please confirm this order.');
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
@@ -716,6 +803,7 @@ export const ALLOWED_PAYMENT_METHODS: PaymentMethod[] = [
   'UPI_OTHER',
   'UPI_ONLINE',
   'ONLINE_GATEWAY',
+  'WHATSAPP_ORDER',
 ];
 
 export function formatPaymentMethodLabel(method?: string | null): string {
@@ -734,6 +822,8 @@ export function formatPaymentMethodLabel(method?: string | null): string {
       return 'Online UPI';
     case 'ONLINE_GATEWAY':
       return 'Razorpay Checkout';
+    case 'WHATSAPP_ORDER':
+      return 'WhatsApp Order (Pending Confirmation)';
     default:
       return 'Online Payment';
   }
@@ -781,11 +871,11 @@ export function validateCheckoutForm(form: CheckoutFormCheck): string[] {
   }
   const normalizedMethod = String(form.paymentMethod || '').trim().toUpperCase();
   if (normalizedMethod.includes('COD') || normalizedMethod.includes('CASH')) {
-    errors.push('Cash on Delivery is not available at SHOE BOX. Please pay online.');
+    errors.push('Cash on Delivery is not available at SHOE BOX. Please order via WhatsApp or pay online.');
   } else if (!(ALLOWED_PAYMENT_METHODS as string[]).includes(normalizedMethod)) {
-    errors.push('Please select a verified online payment method.');
-  } else if (!form.onlinePaymentReady) {
-    errors.push('Online payment gateway is not configured on the server yet.');
+    errors.push('Please select WhatsApp Order or a verified online payment method.');
+  } else if (normalizedMethod !== 'WHATSAPP_ORDER' && !form.onlinePaymentReady) {
+    errors.push('Online payment gateway is not configured on the server yet. Please place your order via WhatsApp.');
   }
   return errors;
 }

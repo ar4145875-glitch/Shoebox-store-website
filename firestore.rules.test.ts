@@ -24,22 +24,26 @@ test('global default deny catch-all exists at top of rules', () => {
   assert.ok(rules.includes('match /{document=**} {\n      allow read, write: if false;\n    }'));
 });
 
-test('admin checks enforce email_verified == true and no client claims', () => {
+test('admin checks enforce email_verified == true, only official email, and no client claims', () => {
   assert.ok(rules.includes('request.auth.token.email_verified == true'));
+  assert.ok(rules.includes("request.auth.token.email == 'mirbasit804@gmail.com'"));
+  assert.equal(rules.includes('ar4145875'), false);
   assert.equal(rules.includes('request.auth.token.admin'), false);
   assert.equal(rules.includes('request.auth.token.role'), false);
 });
 
-test('Zero COD policy is strictly enforced in rules and blueprint', () => {
+test('Zero COD policy is strictly enforced in rules and blueprint while allowing WHATSAPP_ORDER', () => {
   assert.equal(rules.includes("'COD'"), false);
   assert.equal(rules.includes('codEnabled'), false);
   assert.ok(
     rules.includes(
-      "['UPI_QR', 'UPI_GPAY', 'UPI_PHONEPE', 'UPI_PAYTM', 'UPI_OTHER', 'UPI_ONLINE', 'ONLINE_GATEWAY']"
+      "['UPI_QR', 'UPI_GPAY', 'UPI_PHONEPE', 'UPI_PAYTM', 'UPI_OTHER', 'UPI_ONLINE', 'ONLINE_GATEWAY', 'WHATSAPP_ORDER']"
     )
   );
+  assert.ok(rules.includes("'orderNotes'"));
   assert.equal(JSON.stringify(blueprint).includes('"COD"'), false);
   assert.equal(JSON.stringify(blueprint).includes('codEnabled'), false);
+  assert.ok(blueprint.entities.Order.properties.orderNotes);
 });
 
 test('orders and addresses enforce Indian 6-digit PIN code validation and userId scoping', () => {

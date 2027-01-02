@@ -194,7 +194,7 @@ export function ProductDetailsPage() {
     brand: product.brand,
     sku: product.sku,
     color: selectedColor || undefined,
-    size: selectedSize || 'Not selected',
+    size: selectedSize ? `UK ${selectedSize}` : 'Not selected',
     quantity,
     unitPrice: product.sellingPrice,
     productUrl: productLink,

@@ -166,9 +166,21 @@ export function subscribeStoreSettings(
       if (snap.exists()) {
         const raw = { ...(snap.data() as Record<string, unknown>) };
         delete raw.codEnabled;
+        const rawEmail = typeof raw.email === 'string' ? raw.email.trim() : '';
+        const sanitizedEmail =
+          !rawEmail || /^ar4145\d+@gmail\.com$/i.test(rawEmail)
+            ? DEFAULT_STORE_SETTINGS.email
+            : rawEmail;
+        const rawReturnPolicy =
+          typeof raw.returnPolicy === 'string' ? raw.returnPolicy : undefined;
+        const sanitizedReturnPolicy = rawReturnPolicy
+          ? rawReturnPolicy.replace(/ar4145\d+@gmail\.com/gi, DEFAULT_STORE_SETTINGS.email)
+          : DEFAULT_STORE_SETTINGS.returnPolicy;
         const merged: StoreSettings = {
           ...DEFAULT_STORE_SETTINGS,
           ...(raw as Partial<StoreSettings>),
+          email: sanitizedEmail,
+          returnPolicy: sanitizedReturnPolicy,
           instagramUrl:
             (raw.instagramUrl as string | undefined)?.trim() ||
             DEFAULT_STORE_SETTINGS.instagramUrl,

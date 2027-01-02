@@ -17,7 +17,7 @@ services:
       - key: ALLOWED_ORIGINS
         value: https://shoeboxstore.in,https://www.shoeboxstore.in
       - key: ADMIN_EMAILS
-        value: ar4145875@gmail.com,mirbasit804@gmail.com
+        value: mirbasit804@gmail.com
       - key: ADMIN_SESSION_SECRET
         generateValue: true
       - key: PAYMENT_SIGNING_SECRET

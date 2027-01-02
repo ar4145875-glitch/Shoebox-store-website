@@ -13,7 +13,8 @@ export type PaymentMethod =
   | 'UPI_PAYTM'
   | 'UPI_OTHER'
   | 'UPI_ONLINE'
-  | 'ONLINE_GATEWAY';
+  | 'ONLINE_GATEWAY'
+  | 'WHATSAPP_ORDER';
 
 export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Refunded';
 export type PaymentRecordStatus = 'Pending' | 'Successful' | 'Failed' | 'Refunded' | 'Verified';
@@ -272,6 +273,7 @@ export interface Order {
   paymentReceiptSignature?: string;
   status: OrderStatus;
   stockDeducted: boolean;
+  orderNotes?: string;
   trackingNote?: string;
   createdAt?: unknown;
   updatedAt?: unknown;

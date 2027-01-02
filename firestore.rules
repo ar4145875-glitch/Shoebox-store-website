@@ -43,12 +43,11 @@ service cloud.firestore {
     }
 
     function isValidPaymentMethod(val) {
-      return val in ['UPI_QR', 'UPI_GPAY', 'UPI_PHONEPE', 'UPI_PAYTM', 'UPI_OTHER', 'UPI_ONLINE', 'ONLINE_GATEWAY'];
+      return val in ['UPI_QR', 'UPI_GPAY', 'UPI_PHONEPE', 'UPI_PAYTM', 'UPI_OTHER', 'UPI_ONLINE', 'ONLINE_GATEWAY', 'WHATSAPP_ORDER'];
     }
 
     function isAdmin() {
       return isVerified() && (
-        request.auth.token.email == 'ar4145875@gmail.com' ||
         request.auth.token.email == 'mirbasit804@gmail.com' ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
@@ -293,7 +292,7 @@ service cloud.firestore {
         'discountTotal', 'couponCode', 'deliveryCharge', 'totalAmount',
         'paymentMethod', 'paymentStatus', 'gatewayOrderId', 'paymentId',
         'idempotencyKey', 'paymentReceiptSignature', 'status', 'stockDeducted',
-        'trackingNote', 'createdAt', 'updatedAt'
+        'orderNotes', 'trackingNote', 'createdAt', 'updatedAt'
       ]) &&
       data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 40 &&
       data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
@@ -319,6 +318,7 @@ service cloud.firestore {
       (!('paymentReceiptSignature' in data) || (data.paymentReceiptSignature is string && data.paymentReceiptSignature.size() <= 256)) &&
       data.status in ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'] &&
       data.stockDeducted is bool &&
+      (!('orderNotes' in data) || (data.orderNotes is string && data.orderNotes.size() <= 500)) &&
       (!('trackingNote' in data) || (data.trackingNote is string && data.trackingNote.size() <= 300)) &&
       data.createdAt is timestamp &&
       data.updatedAt is timestamp;

@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 import type { Request } from 'express';
 
 export const DEFAULT_AUTHORIZED_ADMIN_EMAILS = [
-  'ar4145875@gmail.com',
   'mirbasit804@gmail.com',
 ];
 
