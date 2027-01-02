@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { Edit2, Plus, Trash2, Upload } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { uploadImageToCloudinary } from '../../services/cloudinaryService';
 import {
   removeCategory,
-  uploadImageToStorage,
   upsertCategory,
 } from '../../services/storeService';
 import type { Category } from '../../types';
 import { DEFAULT_CATEGORIES } from '../../utils/commerce';
 
 export function AdminCategoriesPanel() {
-  const { categories, usingDefaultCategories, showToast } = useStore();
+  const { categories, settings, usingDefaultCategories, showToast } = useStore();
   const [editing, setEditing] = useState<Category | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -47,9 +47,9 @@ export function AdminCategoriesPanel() {
     if (!file) return;
     setUploading(true);
     try {
-      const url = await uploadImageToStorage(file, 'categories');
+      const url = await uploadImageToCloudinary(file, 'categories', { settings });
       setImageUrl(url);
-      showToast('Category image uploaded.', 'success');
+      showToast('Category image uploaded to Cloudinary.', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Image upload failed.', 'error');
     } finally {
@@ -235,8 +235,12 @@ export function AdminCategoriesPanel() {
               <span>{uploading ? '...' : 'Upload'}</span>
               <input
                 type="file"
-                accept="image/*"
-                onChange={(e) => handleImageUpload(e.target.files?.[0])}
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  handleImageUpload(file);
+                }}
                 className="sr-only"
               />
             </label>

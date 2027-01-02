@@ -18,6 +18,8 @@ export const OFFICIAL_FACEBOOK_NAME = 'Shoeboxkupwara';
 export const OFFICIAL_FACEBOOK_URL = 'https://www.facebook.com/Shoeboxkupwara';
 export const OFFICIAL_PHONE = '6005635567';
 export const OFFICIAL_EMAIL = 'mirbasit804@gmail.com';
+export const DEFAULT_CLOUDINARY_CLOUD_NAME = 'n9wq6ovt';
+export const DEFAULT_CLOUDINARY_UPLOAD_PRESET = 'shoebox_products';
 
 export const CAMPAIGN_ASSETS = {
   hero: '/assets/campaign/hero_footwear_banner_1796910733906.jpg',
@@ -227,6 +229,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   onlinePaymentEnabled: true,
   upiId: '',
   paymentGatewayConfigured: false,
+  cloudinaryCloudName: DEFAULT_CLOUDINARY_CLOUD_NAME,
+  cloudinaryUploadPreset: DEFAULT_CLOUDINARY_UPLOAD_PRESET,
   returnPolicy:
     'Unused footwear in original box packaging with tags intact may be returned or exchanged within 7 days of delivery. Contact SHOE BOX support on 6005635567 or mirbasit804@gmail.com to initiate a size exchange or return pickup.',
   shippingPolicy:
@@ -355,6 +359,100 @@ export function formatStorageUploadError(err: unknown, fileName?: string): strin
     return `${prefix}Upload was cancelled before completion.`;
   }
   return `${prefix}${raw}`;
+}
+
+export function isValidCloudinaryIdentifier(value: string): boolean {
+  const trimmed = value.trim();
+  return /^[a-zA-Z0-9_-]{2,80}$/.test(trimmed);
+}
+
+export function buildCloudinaryUploadUrl(cloudName: string): string {
+  const clean = cloudName.trim();
+  if (!isValidCloudinaryIdentifier(clean)) {
+    throw new Error(
+      'Invalid Cloudinary Cloud Name. Use only the short Cloud Name from your Cloudinary dashboard (letters, numbers, hyphens, or underscores).'
+    );
+  }
+  return `https://api.cloudinary.com/v1_1/${encodeURIComponent(clean)}/image/upload`;
+}
+
+export function formatCloudinaryUploadError(err: unknown, fileName?: string): string {
+  const raw = err instanceof Error ? err.message : String(err || 'Upload failed');
+  const lower = raw.toLowerCase();
+  const prefix = fileName ? `${fileName}: ` : '';
+
+  if (lower.includes('upload preset must be whitelisted for unsigned uploads') || lower.includes('unsigned')) {
+    return `${prefix}Upload preset must be set to "Unsigned" in Cloudinary Settings > Upload > Upload Presets.`;
+  }
+  if (lower.includes('upload preset not found')) {
+    return `${prefix}Cloudinary upload preset was not found. Double-check the exact preset name in Admin > Store Settings.`;
+  }
+  if (lower.includes('unknown api key') || lower.includes('invalid cloud_name') || lower.includes('cloud_name')) {
+    return `${prefix}Invalid Cloudinary Cloud Name. Check the Cloud Name shown in your Cloudinary Dashboard.`;
+  }
+  if (lower.includes('file size too large')) {
+    return `${prefix}Image exceeds the allowed upload size limit (max 5 MB).`;
+  }
+  if (lower.includes('image file format not allowed') || lower.includes('invalid image file')) {
+    return `${prefix}Only valid JPG, PNG, and WEBP image files are accepted.`;
+  }
+  return `${prefix}${raw}`;
+}
+
+export function normalizeWhatsAppPhone(raw?: string | null): string {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) {
+    return `91${OFFICIAL_PHONE}`;
+  }
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits;
+  }
+  if (digits.length >= 11 && digits.length <= 15) {
+    return digits;
+  }
+  return `91${OFFICIAL_PHONE}`;
+}
+
+export interface WhatsAppOrderMessageInput {
+  whatsappNumber?: string | null;
+  storeName?: string;
+  productName: string;
+  brand?: string;
+  sku?: string;
+  color?: string;
+  size: string;
+  quantity: number;
+  unitPrice: number;
+  productUrl: string;
+}
+
+export function buildWhatsAppOrderUrl(input: WhatsAppOrderMessageInput): string {
+  const phone = normalizeWhatsAppPhone(input.whatsappNumber);
+  const safeQty = Math.max(1, Math.floor(Number(input.quantity) || 1));
+  const safePrice = Number.isFinite(input.unitPrice) ? Math.max(0, input.unitPrice) : 0;
+  const totalPrice = safePrice * safeQty;
+  const store = (input.storeName || 'SHOE BOX').trim() || 'SHOE BOX';
+
+  const lines = [
+    `Hello ${store}, I would like to order this pair:`,
+    '',
+    `Product: ${input.productName.trim()}`,
+    input.brand?.trim() ? `Brand: ${input.brand.trim()}` : null,
+    input.sku?.trim() ? `SKU: ${input.sku.trim()}` : null,
+    input.color?.trim() ? `Colour: ${input.color.trim()}` : null,
+    `Size: UK ${input.size.trim()}`,
+    `Quantity: ${safeQty}`,
+    `Price: ${formatCurrency(safePrice)}`,
+    safeQty > 1 ? `Total: ${formatCurrency(totalPrice)}` : null,
+    input.productUrl.trim() ? `Product Link: ${input.productUrl.trim()}` : null,
+    '',
+    'Please confirm availability and next steps.',
+  ].filter((line): line is string => line !== null);
+
+  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
 }
 
 export function isValidIndianPinCode(pinCode: string): boolean {

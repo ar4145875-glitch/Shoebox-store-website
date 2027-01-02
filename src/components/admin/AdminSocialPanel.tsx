@@ -10,10 +10,10 @@ import {
   Upload,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { uploadImageToCloudinary } from '../../services/cloudinaryService';
 import {
   saveHomepageConfig,
   saveStoreSettings,
-  uploadImageToStorage,
 } from '../../services/storeService';
 import type { HomepageConfig, SocialGalleryPost, StoreSettings } from '../../types';
 import {
@@ -121,9 +121,9 @@ export function AdminSocialPanel() {
     if (!file) return;
     setUploadingIdx(idx);
     try {
-      const url = await uploadImageToStorage(file, 'social');
+      const url = await uploadImageToCloudinary(file, 'social', { settings });
       updatePost(idx, { mediaUrl: url, mediaType: 'image' });
-      showToast('Social gallery image uploaded.', 'success');
+      showToast('Social gallery image uploaded to Cloudinary.', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Upload failed.', 'error');
     } finally {
@@ -398,8 +398,12 @@ export function AdminSocialPanel() {
                   <span>{uploadingIdx === idx ? 'Uploading...' : 'Upload Photo'}</span>
                   <input
                     type="file"
-                    accept="image/*"
-                    onChange={(e) => handleMediaUpload(e.target.files?.[0], idx)}
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleMediaUpload(file, idx);
+                    }}
                     className="sr-only"
                   />
                 </label>

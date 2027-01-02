@@ -46,6 +46,8 @@ export interface StoreSettings {
   onlinePaymentEnabled: boolean;
   upiId: string;
   paymentGatewayConfigured: boolean;
+  cloudinaryCloudName?: string;
+  cloudinaryUploadPreset?: string;
   returnPolicy: string;
   shippingPolicy: string;
   privacyPolicy: string;

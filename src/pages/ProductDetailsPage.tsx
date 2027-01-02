@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Heart,
+  MessageCircle,
   Minus,
   Package,
   Plus,
@@ -22,6 +23,7 @@ import {
 } from '../services/storeService';
 import type { Product, ProductReview } from '../types';
 import {
+  buildWhatsAppOrderUrl,
   calculateDiscountPercentage,
   formatCurrency,
   getAvailableStockForSize,
@@ -179,6 +181,24 @@ export function ProductDetailsPage() {
     const ok = addToCart(product, selectedSize, selectedColor || 'Default', quantity);
     if (ok) navigate('/checkout');
   };
+
+  const productLink =
+    typeof window !== 'undefined' && window.location.origin
+      ? `${window.location.origin}/product/${product.id}`
+      : `https://shoeboxstore.in/product/${product.id}`;
+
+  const whatsappOrderUrl = buildWhatsAppOrderUrl({
+    whatsappNumber: settings.whatsappNumber || settings.phone,
+    storeName: settings.storeName,
+    productName: product.name,
+    brand: product.brand,
+    sku: product.sku,
+    color: selectedColor || undefined,
+    size: selectedSize || 'Not selected',
+    quantity,
+    unitPrice: product.sellingPrice,
+    productUrl: productLink,
+  });
 
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -450,6 +470,34 @@ export function ProductDetailsPage() {
                   Buy Now
                 </button>
               </div>
+
+              {canPurchase ? (
+                <a
+                  href={whatsappOrderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full min-h-[46px] py-3 px-5 bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" />
+                  <span>Order on WhatsApp</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    showToast(
+                      product.stockQuantity <= 0
+                        ? 'This product is currently out of stock.'
+                        : 'Please select an available shoe size to order on WhatsApp.',
+                      'info'
+                    )
+                  }
+                  className="w-full min-h-[46px] py-3 px-5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4 shrink-0" />
+                  <span>Order on WhatsApp</span>
+                </button>
+              )}
             </div>
 
             <div className="pt-4 border-t border-[#DCE7F5] space-y-4">

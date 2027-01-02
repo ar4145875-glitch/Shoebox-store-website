@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildCloudinaryUploadUrl,
+  buildWhatsAppOrderUrl,
   calculateDiscountPercentage,
   calculateOrderTotals,
   canTransitionOrderStatus,
@@ -10,12 +12,15 @@ import {
   DEFAULT_HOMEPAGE_CONFIG,
   DEFAULT_STORE_SETTINGS,
   filterAndSortProducts,
+  formatCloudinaryUploadError,
   formatPaymentMethodLabel,
   formatStorageUploadError,
   inferProductImageMimeType,
   isAdminEmail,
+  isValidCloudinaryIdentifier,
   isValidIndianPinCode,
   MAX_PRODUCT_IMAGE_BYTES,
+  normalizeWhatsAppPhone,
   OFFICIAL_FACEBOOK_URL,
   OFFICIAL_INSTAGRAM_URL,
   parseAndValidateProductsCsv,
@@ -314,4 +319,66 @@ test('setPrimaryImageAtFront moves chosen image to index 0 without mutation and 
   assert.match(unauthMsg, /hero\.jpg/);
   assert.match(unauthMsg, /storage\/unauthorized/);
 });
+
+test('Cloudinary unsigned upload identifiers, endpoint builder, and error formatter behave safely', () => {
+  assert.equal(DEFAULT_STORE_SETTINGS.cloudinaryCloudName, 'n9wq6ovt');
+  assert.equal(DEFAULT_STORE_SETTINGS.cloudinaryUploadPreset, 'shoebox_products');
+  assert.equal(
+    buildCloudinaryUploadUrl(DEFAULT_STORE_SETTINGS.cloudinaryCloudName!),
+    'https://api.cloudinary.com/v1_1/n9wq6ovt/image/upload'
+  );
+  assert.equal(isValidCloudinaryIdentifier('shoebox-store'), true);
+  assert.equal(isValidCloudinaryIdentifier('shoebox_unsigned_1'), true);
+  assert.equal(isValidCloudinaryIdentifier('https://evil.example'), false);
+  assert.equal(isValidCloudinaryIdentifier('bad space'), false);
+  assert.equal(isValidCloudinaryIdentifier('a'), false);
+
+  assert.equal(
+    buildCloudinaryUploadUrl('shoebox-store'),
+    'https://api.cloudinary.com/v1_1/shoebox-store/image/upload'
+  );
+  assert.throws(() => buildCloudinaryUploadUrl('https://evil.example/api'), /Invalid Cloudinary Cloud Name/);
+
+  assert.match(
+    formatCloudinaryUploadError('Upload preset must be whitelisted for unsigned uploads', 'shoe.jpg'),
+    /shoe\.jpg.*Unsigned/
+  );
+  assert.match(
+    formatCloudinaryUploadError('Upload preset not found', 'shoe.png'),
+    /shoe\.png.*not found/
+  );
+  assert.match(
+    formatCloudinaryUploadError('File size too large', 'shoe.webp'),
+    /5 MB/
+  );
+});
+
+test('WhatsApp direct order URL normalizes Indian number 6005635567 and pre-fills product details', () => {
+  assert.equal(normalizeWhatsAppPhone('6005635567'), '916005635567');
+  assert.equal(normalizeWhatsAppPhone('+91 60056-35567'), '916005635567');
+  assert.equal(normalizeWhatsAppPhone(''), '916005635567');
+
+  const url = buildWhatsAppOrderUrl({
+    whatsappNumber: '6005635567',
+    storeName: 'SHOE BOX',
+    productName: 'Classic Court Sneaker',
+    brand: 'SHOE BOX Studio',
+    sku: 'SB-101',
+    color: 'White',
+    size: '8',
+    quantity: 2,
+    unitPrice: 1499,
+    productUrl: 'https://shoeboxstore.in/product/sb-101',
+  });
+
+  assert.ok(url.startsWith('https://wa.me/916005635567?text='));
+  const decoded = decodeURIComponent(url.split('?text=')[1]);
+  assert.match(decoded, /Classic Court Sneaker/);
+  assert.match(decoded, /Size: UK 8/);
+  assert.match(decoded, /Quantity: 2/);
+  assert.match(decoded, /Price: ₹1,499/);
+  assert.match(decoded, /Total: ₹2,998/);
+  assert.match(decoded, /https:\/\/shoeboxstore\.in\/product\/sb-101/);
+});
+
 

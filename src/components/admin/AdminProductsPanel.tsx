@@ -18,17 +18,19 @@ import {
 import { useStore } from '../../context/StoreContext';
 import { validateProductOnServer } from '../../services/adminAuthService';
 import {
+  resolveCloudinaryConfig,
+  uploadImageToCloudinary,
+} from '../../services/cloudinaryService';
+import {
   bulkImportProducts,
-  deleteImageFromStorage,
   deleteProduct,
   saveProduct,
-  uploadImageToStorage,
 } from '../../services/storeService';
 import type { Product } from '../../types';
 import {
   calculateDiscountPercentage,
+  formatCloudinaryUploadError,
   formatCurrency,
-  formatStorageUploadError,
   isSafeUrl,
   MAX_PRODUCT_IMAGES,
   parseAndValidateProductsCsv,
@@ -59,7 +61,8 @@ export function AdminProductsPanel({
   products: Product[];
   initialFormOpen?: boolean;
 }) {
-  const { categories, showToast } = useStore();
+  const { categories, settings, showToast } = useStore();
+  const cloudinaryConfig = useMemo(() => resolveCloudinaryConfig(settings), [settings]);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(initialFormOpen);
@@ -81,7 +84,6 @@ export function AdminProductsPanel({
   const [isBestSeller, setIsBestSeller] = useState(false);
 
   const [images, setImages] = useState<string[]>([]);
-  const [removedStorageUrls, setRemovedStorageUrls] = useState<string[]>([]);
   const [pendingPreviews, setPendingPreviews] = useState<PendingImagePreview[]>([]);
   const [uploadErrors, setUploadErrors] = useState<string[]>([]);
   const [imageUrlInput, setImageUrlInput] = useState('');
@@ -144,7 +146,6 @@ export function AdminProductsPanel({
     setIsNewArrival(true);
     setIsBestSeller(false);
     setImages([]);
-    setRemovedStorageUrls([]);
     clearPendingPreviews();
     setUploadErrors([]);
     setImageUrlInput('');
@@ -182,7 +183,6 @@ export function AdminProductsPanel({
     setIsNewArrival(Boolean(product.isNewArrival));
     setIsBestSeller(Boolean(product.isBestSeller));
     setImages(product.images || []);
-    setRemovedStorageUrls([]);
     clearPendingPreviews();
     setUploadErrors([]);
     setSizeStock(product.sizeStock || {});
@@ -292,19 +292,18 @@ export function AdminProductsPanel({
       for (let i = 0; i < validQueue.length; i++) {
         const { file, preview } = validQueue[i];
         try {
-          const url = await uploadImageToStorage(file, 'products', (pct) => {
-            setPendingPreviews((prev) =>
-              prev.map((p) => (p.id === preview.id ? { ...p, progress: pct } : p))
-            );
-            const overall = Math.round(((i + pct / 100) / totalCount) * 100);
-            setUploadProgress(overall);
+          const url = await uploadImageToCloudinary(file, 'products', {
+            settings,
+            onProgress: (pct) => {
+              setPendingPreviews((prev) =>
+                prev.map((p) => (p.id === preview.id ? { ...p, progress: pct } : p))
+              );
+              const overall = Math.round(((i + pct / 100) / totalCount) * 100);
+              setUploadProgress(overall);
+            },
           });
 
           if (isReplace && typeof replaceIndex === 'number') {
-            const oldUrl = images[replaceIndex];
-            if (oldUrl && oldUrl.includes('firebasestorage')) {
-              setRemovedStorageUrls((prev) => [...prev, oldUrl]);
-            }
             setImages((prev) => prev.map((u, idx) => (idx === replaceIndex ? url : u)));
           } else {
             setImages((prev) => [...prev, url].slice(0, MAX_PRODUCT_IMAGES));
@@ -314,7 +313,7 @@ export function AdminProductsPanel({
           setPendingPreviews((prev) => prev.filter((p) => p.id !== preview.id));
           revokeObjectUrl(preview.url);
         } catch (err) {
-          const friendly = formatStorageUploadError(err, file.name);
+          const friendly = formatCloudinaryUploadError(err, file.name);
           errors.push(friendly);
           setPendingPreviews((prev) =>
             prev.map((p) => (p.id === preview.id ? { ...p, error: friendly } : p))
@@ -329,8 +328,8 @@ export function AdminProductsPanel({
       if (uploadedCount > 0 && errors.length === 0) {
         showToast(
           uploadedCount === 1
-            ? 'Image uploaded to permanent Firebase Storage.'
-            : `${uploadedCount} images uploaded to permanent Firebase Storage.`,
+            ? 'Image uploaded to Cloudinary.'
+            : `${uploadedCount} images uploaded to Cloudinary.`,
           'success'
         );
       } else if (uploadedCount > 0) {
@@ -376,11 +375,7 @@ export function AdminProductsPanel({
   };
 
   const handleRemoveImage = (idx: number) => {
-    const target = images[idx];
     setImages((prev) => prev.filter((_, i) => i !== idx));
-    if (target && target.includes('firebasestorage')) {
-      setRemovedStorageUrls((prev) => [...prev, target]);
-    }
   };
 
   const toggleSize = (size: string) => {
@@ -478,11 +473,6 @@ export function AdminProductsPanel({
             }
           : undefined
       );
-      if (removedStorageUrls.length > 0) {
-        const kept = new Set(images);
-        const toDelete = Array.from(new Set(removedStorageUrls)).filter((u) => !kept.has(u));
-        await Promise.allSettled(toDelete.map((u) => deleteImageFromStorage(u)));
-      }
       showToast(editingId ? 'Product updated.' : 'Product published to store.', 'success');
       setFormOpen(false);
       resetForm();
@@ -813,7 +803,7 @@ export function AdminProductsPanel({
                   7. Product Images ({images.length}/{MAX_PRODUCT_IMAGES})
                 </p>
                 <p className="text-[11px] text-zinc-600">
-                  Upload JPG, PNG, or WEBP photos (max 5 MB each) from mobile or desktop. Image #1 is shown as the Primary storefront photo.
+                  Upload JPG, PNG, or WEBP photos (max 5 MB each) permanently to Cloudinary from mobile or desktop. Image #1 is shown as the Primary storefront photo.
                 </p>
               </div>
               <label
@@ -839,6 +829,15 @@ export function AdminProductsPanel({
                 />
               </label>
             </div>
+
+            {!cloudinaryConfig.configured && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <span>
+                  Cloudinary is not configured yet. Open <strong>Store Settings</strong> in the sidebar to enter your <strong>Cloudinary Cloud Name</strong> and <strong>Unsigned Upload Preset</strong> before uploading photos (or paste an HTTPS image URL below).
+                </span>
+              </div>
+            )}
 
             {uploadErrors.length > 0 && (
               <div

@@ -1,18 +1,48 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Lock, ShieldAlert, Upload } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Cloud,
+  Copy,
+  Loader2,
+  Lock,
+  Save,
+  ShieldAlert,
+  Upload,
+} from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { validatePaymentSettingsOnServer } from '../../services/adminAuthService';
-import { saveStoreSettings, uploadImageToStorage } from '../../services/storeService';
+import {
+  resolveCloudinaryConfig,
+  uploadImageToCloudinary,
+} from '../../services/cloudinaryService';
+import {
+  saveCloudinarySettings,
+  saveStoreSettings,
+} from '../../services/storeService';
 import type { StoreSettings } from '../../types';
 import { apiUrl } from '../../utils/apiUrl';
+import {
+  DEFAULT_CLOUDINARY_CLOUD_NAME,
+  DEFAULT_CLOUDINARY_UPLOAD_PRESET,
+  isValidCloudinaryIdentifier,
+} from '../../utils/commerce';
 import { safeParseJsonResponse } from '../../utils/safeFetchJson';
 
 export function AdminSettingsPanel() {
   const { settings, showToast } = useStore();
   const [form, setForm] = useState<StoreSettings>(settings);
   const [saving, setSaving] = useState(false);
+  const [savingCloudinary, setSavingCloudinary] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [testingUpload, setTestingUpload] = useState(false);
+  const [testUploadProgress, setTestUploadProgress] = useState(0);
+  const [testUploadResult, setTestUploadResult] = useState<{
+    url?: string;
+    error?: string;
+  } | null>(null);
   const [serverGatewayConfigured, setServerGatewayConfigured] = useState<boolean | null>(null);
+  const cloudinaryStatus = useMemo(() => resolveCloudinaryConfig(form), [form]);
 
   useEffect(() => {
     setForm(settings);
@@ -37,9 +67,9 @@ export function AdminSettingsPanel() {
     if (!file) return;
     setUploadingLogo(true);
     try {
-      const url = await uploadImageToStorage(file, 'brand');
+      const url = await uploadImageToCloudinary(file, 'brand', { settings: form });
       setForm((prev) => ({ ...prev, logoUrl: url }));
-      showToast('Logo uploaded.', 'success');
+      showToast('Logo uploaded to Cloudinary.', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Logo upload failed.', 'error');
     } finally {
@@ -47,8 +77,96 @@ export function AdminSettingsPanel() {
     }
   };
 
+  const handleSaveCloudinary = async () => {
+    const cloudName = (form.cloudinaryCloudName || '').trim();
+    const uploadPreset = (form.cloudinaryUploadPreset || '').trim();
+
+    if (!isValidCloudinaryIdentifier(cloudName)) {
+      showToast(
+        'Enter a valid Cloudinary Cloud Name (letters, numbers, hyphens, or underscores).',
+        'error'
+      );
+      return;
+    }
+    if (!isValidCloudinaryIdentifier(uploadPreset)) {
+      showToast(
+        'Enter a valid Unsigned Upload Preset (letters, numbers, hyphens, or underscores).',
+        'error'
+      );
+      return;
+    }
+
+    setSavingCloudinary(true);
+    try {
+      await saveCloudinarySettings({
+        cloudinaryCloudName: cloudName,
+        cloudinaryUploadPreset: uploadPreset,
+      });
+      setForm((prev) => ({
+        ...prev,
+        cloudinaryCloudName: cloudName,
+        cloudinaryUploadPreset: uploadPreset,
+      }));
+      showToast('Cloudinary settings saved without modifying other store settings.', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Failed to save Cloudinary settings.',
+        'error'
+      );
+    } finally {
+      setSavingCloudinary(false);
+    }
+  };
+
+  const handleTestImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setTestingUpload(true);
+    setTestUploadProgress(0);
+    setTestUploadResult(null);
+
+    try {
+      const url = await uploadImageToCloudinary(file, 'products', {
+        settings: form,
+        onProgress: setTestUploadProgress,
+      });
+      setTestUploadResult({ url });
+      showToast('Test image uploaded to Cloudinary successfully.', 'success');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Test image upload failed.';
+      setTestUploadResult({ error: message });
+      showToast(message, 'error');
+    } finally {
+      setTestingUpload(false);
+      setTestUploadProgress(0);
+    }
+  };
+
+  const handleCopyTestUrl = async () => {
+    if (!testUploadResult?.url) return;
+    try {
+      await navigator.clipboard.writeText(testUploadResult.url);
+      showToast('HTTPS image URL copied to clipboard.', 'success');
+    } catch {
+      showToast('Could not copy automatically. Select and copy the URL below.', 'info');
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cloudName = (form.cloudinaryCloudName || '').trim();
+    const uploadPreset = (form.cloudinaryUploadPreset || '').trim();
+    if (cloudName && !isValidCloudinaryIdentifier(cloudName)) {
+      showToast('Cloudinary Cloud Name may only contain letters, numbers, hyphens, and underscores.', 'error');
+      return;
+    }
+    if (uploadPreset && !isValidCloudinaryIdentifier(uploadPreset)) {
+      showToast('Cloudinary Upload Preset may only contain letters, numbers, hyphens, and underscores.', 'error');
+      return;
+    }
+
     setSaving(true);
     try {
       await validatePaymentSettingsOnServer({
@@ -56,6 +174,8 @@ export function AdminSettingsPanel() {
       });
       await saveStoreSettings({
         ...form,
+        cloudinaryCloudName: cloudName,
+        cloudinaryUploadPreset: uploadPreset,
         deliveryCharge: Number(form.deliveryCharge) || 0,
         freeDeliveryThreshold: Number(form.freeDeliveryThreshold) || 0,
         paymentGatewayConfigured: Boolean(serverGatewayConfigured),
@@ -142,8 +262,12 @@ export function AdminSettingsPanel() {
             <span>{uploadingLogo ? 'Uploading...' : 'Upload New Logo'}</span>
             <input
               type="file"
-              accept="image/*"
-              onChange={(e) => handleLogoUpload(e.target.files?.[0])}
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                handleLogoUpload(file);
+              }}
               className="sr-only"
             />
           </label>
@@ -192,6 +316,155 @@ export function AdminSettingsPanel() {
               className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm"
             />
           </div>
+        </div>
+      </div>
+
+      <div className="border border-[#DCE7F5] rounded-2xl p-6 bg-white space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-display text-base font-bold text-[#0B1530] flex items-center gap-2">
+            <Cloud className="w-4 h-4 text-[#1D4ED8]" />
+            <span>Cloudinary Image Storage (Unsigned Upload)</span>
+          </h3>
+          {cloudinaryStatus.configured ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>
+                Ready ({cloudinaryStatus.source === 'settings' ? 'Saved Settings' : 'Env Config'})
+              </span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800">
+              <ShieldAlert className="w-4 h-4" />
+              <span>Setup Required</span>
+            </span>
+          )}
+        </div>
+
+        <p className="text-xs text-zinc-600 leading-relaxed">
+          All product, category, banner, and logo uploads go directly to <strong>Cloudinary</strong> using an <strong>unsigned upload preset</strong>. No API key or API secret is ever required or exposed in browser code.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="cloudinary-cloud-name" className="block text-xs font-semibold text-zinc-700 mb-1">
+              Cloudinary Cloud Name
+            </label>
+            <input
+              id="cloudinary-cloud-name"
+              type="text"
+              value={form.cloudinaryCloudName || ''}
+              onChange={(e) => setForm({ ...form, cloudinaryCloudName: e.target.value.trim() })}
+              placeholder={DEFAULT_CLOUDINARY_CLOUD_NAME}
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm font-mono"
+            />
+          </div>
+          <div>
+            <label htmlFor="cloudinary-upload-preset" className="block text-xs font-semibold text-zinc-700 mb-1">
+              Unsigned Upload Preset
+            </label>
+            <input
+              id="cloudinary-upload-preset"
+              type="text"
+              value={form.cloudinaryUploadPreset || ''}
+              onChange={(e) => setForm({ ...form, cloudinaryUploadPreset: e.target.value.trim() })}
+              placeholder={DEFAULT_CLOUDINARY_UPLOAD_PRESET}
+              className="w-full px-3.5 py-2 border border-[#DCE7F5] rounded-lg text-sm font-mono"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="button"
+            disabled={savingCloudinary}
+            onClick={handleSaveCloudinary}
+            className="inline-flex items-center justify-center gap-2 min-h-[42px] px-5 py-2 bg-[#1D4ED8] hover:bg-[#1E3A8A] disabled:opacity-60 text-white text-xs font-semibold rounded-lg transition-colors"
+          >
+            {savingCloudinary ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Save className="w-3.5 h-3.5" />
+            )}
+            <span>{savingCloudinary ? 'Saving...' : 'Save Settings'}</span>
+          </button>
+
+          <label
+            className={`inline-flex items-center justify-center gap-2 min-h-[42px] px-5 py-2 border border-[#DCE7F5] bg-[#F4F8FF] hover:bg-[#DCE7F5] text-[#0B1530] text-xs font-semibold rounded-lg transition-colors ${
+              testingUpload ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+            }`}
+          >
+            {testingUpload ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1D4ED8]" />
+            ) : (
+              <Upload className="w-3.5 h-3.5 text-[#1D4ED8]" />
+            )}
+            <span>
+              {testingUpload
+                ? `Uploading ${testUploadProgress}%...`
+                : 'Test Image Upload'}
+            </span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={testingUpload}
+              onChange={handleTestImageUpload}
+              className="sr-only"
+            />
+          </label>
+        </div>
+
+        {testUploadResult?.error && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-start gap-2"
+          >
+            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="font-semibold">Cloudinary test upload failed</p>
+              <p>{testUploadResult.error}</p>
+            </div>
+          </div>
+        )}
+
+        {testUploadResult?.url && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center gap-3.5">
+            <img
+              src={testUploadResult.url}
+              alt="Cloudinary test upload preview"
+              referrerPolicy="no-referrer"
+              className="w-16 h-16 rounded-lg object-cover border border-emerald-200 bg-white shrink-0"
+            />
+            <div className="min-w-0 flex-1 space-y-1.5 text-xs">
+              <p className="font-semibold text-emerald-800 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Test upload succeeded — permanent HTTPS URL returned</span>
+              </p>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={testUploadResult.url}
+                  aria-label="Uploaded Cloudinary URL"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 bg-white border border-emerald-200 rounded-md font-mono text-[11px] text-zinc-800"
+                />
+                <button
+                  type="button"
+                  onClick={handleCopyTestUrl}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white border border-emerald-300 hover:bg-emerald-100 rounded-md text-[11px] font-semibold text-emerald-800 shrink-0"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>Copy</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="p-3.5 rounded-xl bg-[#F4F8FF] border border-[#DCE7F5] text-[11px] text-zinc-700 space-y-1">
+          <p className="font-semibold text-[#0B1530]">Quick Cloudinary setup:</p>
+          <p>1. Open Cloudinary Dashboard → copy your <strong>Cloud Name</strong> (default: <code>{DEFAULT_CLOUDINARY_CLOUD_NAME}</code>).</p>
+          <p>2. Go to Settings → Upload → Upload Presets → ensure <code>{DEFAULT_CLOUDINARY_UPLOAD_PRESET}</code> has Signing Mode = <strong>Unsigned</strong>, Allowed formats = <code>jpg,png,webp</code>, and Max file size = <strong>5 MB</strong>.</p>
+          <p>3. Click <strong>Save Settings</strong>, then use <strong>Test Image Upload</strong> above to confirm live uploads return an <code>https://res.cloudinary.com/...</code> URL.</p>
         </div>
       </div>
 

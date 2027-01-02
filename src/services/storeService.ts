@@ -15,13 +15,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
-import {
-  deleteObject,
-  getDownloadURL,
-  ref,
-  uploadBytesResumable,
-} from 'firebase/storage';
-import { auth, db, handleFirestoreError, OperationType, storage } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type {
   Category,
   ContactInquiry,
@@ -47,9 +41,7 @@ import {
   DEFAULT_HOMEPAGE_CONFIG,
   DEFAULT_STORE_SETTINGS,
   getAvailableStockForSize,
-  inferProductImageMimeType,
   slugifyCategory,
-  validateProductImageFile,
 } from '../utils/commerce';
 
 export function cleanFirestoreData<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
@@ -183,6 +175,12 @@ export function subscribeStoreSettings(
           facebookUrl:
             (raw.facebookUrl as string | undefined)?.trim() ||
             DEFAULT_STORE_SETTINGS.facebookUrl,
+          cloudinaryCloudName:
+            (raw.cloudinaryCloudName as string | undefined)?.trim() ||
+            DEFAULT_STORE_SETTINGS.cloudinaryCloudName,
+          cloudinaryUploadPreset:
+            (raw.cloudinaryUploadPreset as string | undefined)?.trim() ||
+            DEFAULT_STORE_SETTINGS.cloudinaryUploadPreset,
         };
         onData(merged);
       } else {
@@ -208,6 +206,36 @@ export async function saveStoreSettings(settings: StoreSettings): Promise<void> 
         updatedAt: serverTimestamp(),
       })
     );
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function saveCloudinarySettings(input: {
+  cloudinaryCloudName: string;
+  cloudinaryUploadPreset: string;
+}): Promise<void> {
+  const path = 'settings/store';
+  const refDoc = doc(db, 'settings', 'store');
+  try {
+    const snap = await getDoc(refDoc);
+    if (snap.exists()) {
+      await updateDoc(refDoc, {
+        cloudinaryCloudName: input.cloudinaryCloudName.trim(),
+        cloudinaryUploadPreset: input.cloudinaryUploadPreset.trim(),
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(
+        refDoc,
+        cleanFirestoreData({
+          ...DEFAULT_STORE_SETTINGS,
+          cloudinaryCloudName: input.cloudinaryCloudName.trim(),
+          cloudinaryUploadPreset: input.cloudinaryUploadPreset.trim(),
+          updatedAt: serverTimestamp(),
+        })
+      );
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
@@ -605,57 +633,6 @@ export async function fetchRecentVerifiedReviews(
     }
   }
   return results.slice(0, 6);
-}
-
-// -----------------------------------------------------------------------------
-// Firebase Storage Image Uploads
-// -----------------------------------------------------------------------------
-export function uploadImageToStorage(
-  file: File,
-  folder: 'products' | 'brand' | 'banners' | 'categories' | 'social',
-  onProgress?: (percent: number) => void
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const validationError = validateProductImageFile(file);
-    if (validationError) {
-      reject(new Error(validationError));
-      return;
-    }
-    const contentType = inferProductImageMimeType(file) || 'image/jpeg';
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storageRef = ref(storage, `${folder}/${Date.now()}-${safeName}`);
-    const uploadTask = uploadBytesResumable(storageRef, file, { contentType });
-
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        if (onProgress && snapshot.totalBytes > 0) {
-          onProgress(Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100));
-        }
-      },
-      (err) => {
-        reject(err);
-      },
-      async () => {
-        try {
-          const url = await getDownloadURL(uploadTask.snapshot.ref);
-          resolve(url);
-        } catch (err) {
-          reject(err);
-        }
-      }
-    );
-  });
-}
-
-export async function deleteImageFromStorage(downloadUrl: string): Promise<void> {
-  if (!downloadUrl.includes('firebasestorage')) return;
-  try {
-    const fileRef = ref(storage, downloadUrl);
-    await deleteObject(fileRef);
-  } catch {
-    // Ignore if already removed or external URL
-  }
 }
 
 // -----------------------------------------------------------------------------

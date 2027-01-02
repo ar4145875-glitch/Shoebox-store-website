@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { saveHomepageConfig, uploadImageToStorage } from '../../services/storeService';
+import { uploadImageToCloudinary } from '../../services/cloudinaryService';
+import { saveHomepageConfig } from '../../services/storeService';
 import type { HeroBanner, HomepageConfig } from '../../types';
 import { DEFAULT_HOMEPAGE_CONFIG } from '../../utils/commerce';
 
 export function AdminHomepagePanel() {
-  const { homepageConfig, showToast } = useStore();
+  const { homepageConfig, settings, showToast } = useStore();
   const [form, setForm] = useState<HomepageConfig>(homepageConfig);
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
@@ -70,13 +71,13 @@ export function AdminHomepagePanel() {
     const key = target.type === 'hero' ? `hero-${target.idx}` : 'promo';
     setUploadingKey(key);
     try {
-      const url = await uploadImageToStorage(file, 'banners');
+      const url = await uploadImageToCloudinary(file, 'banners', { settings });
       if (target.type === 'hero') {
         updateSlide(target.idx, { imageUrl: url });
       } else {
         setForm((prev) => ({ ...prev, promoImageUrl: url }));
       }
-      showToast('Banner image uploaded.', 'success');
+      showToast('Banner image uploaded to Cloudinary.', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Banner upload failed.', 'error');
     } finally {
@@ -195,10 +196,12 @@ export function AdminHomepagePanel() {
                   </span>
                   <input
                     type="file"
-                    accept="image/*"
-                    onChange={(e) =>
-                      handleBannerUpload(e.target.files?.[0], { type: 'hero', idx })
-                    }
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleBannerUpload(file, { type: 'hero', idx });
+                    }}
                     className="sr-only"
                   />
                 </label>
@@ -378,8 +381,12 @@ export function AdminHomepagePanel() {
             <span>{uploadingKey === 'promo' ? 'Uploading...' : 'Upload Promo Image'}</span>
             <input
               type="file"
-              accept="image/*"
-              onChange={(e) => handleBannerUpload(e.target.files?.[0], { type: 'promo' })}
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                handleBannerUpload(file, { type: 'promo' });
+              }}
               className="sr-only"
             />
           </label>
